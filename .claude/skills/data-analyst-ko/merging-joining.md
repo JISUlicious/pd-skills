@@ -4,6 +4,17 @@
 적용하십시오. 잘못된 조인(join) 유형을 선택하는 것은 데이터 품질 오류의
 흔한 원인이므로, 어떤 조인이든 수행한 후에는 항상 행 수를 검증해야 합니다.
 
+## 목차
+
+- pd.merge() — SQL 스타일 조인 (조인 패턴, 조인 검증, 불일치 키 탐지)
+- DataFrame.join() — 인덱스 기반
+- pd.concat() — DataFrame 쌓기(stack) (concat과 merge 비교)
+- 효율적으로 행 추가하기
+- 시간 순서 데이터 병합 (merge_asof, merge_ordered)
+- update()와 combine_first()로 결합하기
+- 흔한 실수와 해결책
+- 전체 예시: 주문 보강 파이프라인
+
 ## pd.merge() — SQL 스타일 조인
 
 ```python

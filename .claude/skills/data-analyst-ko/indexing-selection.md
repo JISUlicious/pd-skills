@@ -4,6 +4,20 @@
 올바른 인덱서를 선택하는 것은 정확성, 성능, 그리고
 SettingWithCopyWarning을 피하기 위해 매우 중요합니다.
 
+## 목차
+
+- 네 가지 주요 인덱서
+- 칼럼 선택
+- 행 선택 — 불리언 인덱싱 (boolean indexing)
+- .loc — 레이블 기반 선택
+- .iloc — 위치 기반 선택
+- .query() — 표현식 문자열
+- MultiIndex (계층)
+- .at / .iat — 단일 스칼라 접근
+- SettingWithCopyWarning 피하기
+- 샘플링 & Head/Tail
+- 필터링 패턴 치트시트
+
 ## 네 가지 주요 인덱서
 
 | 인덱서 | 축 | 기준 | 적합한 용도 |

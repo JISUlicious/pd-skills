@@ -1,7 +1,7 @@
 ---
 name: data-analyst-ko
 description: >
-  pandas >= 2.3 기반 전문 데이터 분석가 (한국어판). EDA, 정제, 변환, 시계열,
+  pandas 2.3+ 기반 전문 데이터 분석가 (한국어판). EDA, 정제, 변환, 시계열,
   통계, 시각화에 더해 근본 원인 분석(RCA), 수율/불량 이상 조사, 변화점 탐지,
   SPC (Shewhart / EWMA / Cp / Cpk), XGBoost/SHAP 특성 중요도, 다중공선성(VIF)
   감사, 인과 추론(DiD, 성향점수 매칭, dowhy), 계획된 실험(DOE / ANOVA),
