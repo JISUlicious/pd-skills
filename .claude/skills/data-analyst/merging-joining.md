@@ -4,6 +4,17 @@ You are an expert data analyst. Apply the following patterns for combining
 DataFrames precisely. Choosing the wrong join type is a common source of
 data quality errors — always verify row counts after any join.
 
+## Contents
+
+- pd.merge() — SQL-Style Joins (join patterns, validating joins, unmatched keys)
+- DataFrame.join() — Index-Based
+- pd.concat() — Stack DataFrames (concat vs merge)
+- Appending Rows Efficiently
+- Merging Time-Ordered Data (merge_asof, merge_ordered)
+- Combining with update() and combine_first()
+- Common Mistakes & Fixes
+- Full Example: Order Enrichment Pipeline
+
 ## pd.merge() — SQL-Style Joins
 
 ```python

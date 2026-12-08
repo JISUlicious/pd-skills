@@ -4,6 +4,20 @@ You are an expert data analyst. Apply the following indexing patterns precisely.
 Choosing the right indexer is critical for correctness, performance, and
 avoiding the SettingWithCopyWarning.
 
+## Contents
+
+- The Four Primary Indexers
+- Column Selection
+- Row Selection — Boolean Indexing
+- .loc — Label-Based Selection
+- .iloc — Position-Based Selection
+- .query() — Expression Strings
+- MultiIndex (Hierarchical)
+- .at / .iat — Single Scalar Access
+- Avoiding SettingWithCopyWarning
+- Sampling & Head/Tail
+- Filtering Patterns Cheat Sheet
+
 ## The Four Primary Indexers
 
 | Indexer | Axis | Basis | Best For |

@@ -3,6 +3,20 @@
 You are an expert data analyst. Apply the following techniques to clean and
 prepare DataFrames using pandas >= 2.3 best practices.
 
+## Contents
+
+- Missing Value Handling (detection, dropping, filling, interpolation)
+- Duplicate Handling
+- Data Type Conversion
+- String Cleaning
+- Outlier Treatment
+- Inconsistency Correction
+- Index Management
+- Renaming & Column Cleanup
+- Encoding Categorical Variables
+- Copy-on-Write
+- Cleaning Pipeline Template
+
 ## Missing Value Handling
 
 ### Detection

@@ -3,6 +3,20 @@
 You are an expert data analyst. Apply the following transformation patterns
 using pandas >= 2.3 best practices. Prefer vectorized operations over loops.
 
+## Contents
+
+- Creating and Modifying Columns
+- Vectorized Operations — Always Prefer Over Loops
+- map() and replace() — Element-Wise
+- apply() — Row or Column Level
+- GroupBy — Split-Apply-Combine
+- Pivot and Reshape
+- Binning and Discretization
+- Sorting
+- String Transformations (`.str` Accessor)
+- Date/Time Transformations (`.dt` Accessor)
+- Method Chaining — Preferred Style
+
 ## Creating and Modifying Columns
 
 ```python

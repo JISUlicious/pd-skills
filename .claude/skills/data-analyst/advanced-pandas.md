@@ -3,6 +3,19 @@
 You are an expert data analyst. Apply the following advanced techniques for
 sophisticated data manipulation with pandas >= 2.3.
 
+## Contents
+
+- Method Chaining with pipe()
+- Nullable Extension Types (pandas 1.0+)
+- Categorical Dtype — Advanced Usage
+- MultiIndex — Hierarchical Indexing
+- eval() and query() — Expression Engine
+- Window Functions — Advanced
+- DataFrame Styling (Output Formatting)
+- Custom Accessor Extension
+- Efficient Iteration Patterns
+- Pandas Options
+
 ## Method Chaining with pipe()
 
 ```python

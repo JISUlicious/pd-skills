@@ -3,6 +3,20 @@
 You are an expert data analyst. Apply these techniques to make pandas code fast
 and memory-efficient with pandas >= 2.3.
 
+## Contents
+
+- Step 1 — Profile First, Optimize Second
+- Step 2 — Optimize Dtypes (Most Impactful Change)
+- Step 3 — PyArrow Backend (pandas 2.0+)
+- Step 4 — Vectorized Operations (Never Loop)
+- Step 5 — Copy-on-Write
+- Step 6 — Large File Handling
+- Step 7 — GroupBy Performance
+- Step 8 — Merge Performance
+- Step 9 — Avoid Common Anti-Patterns
+- Step 10 — SQL via PyArrow ADBC (pandas 2.2+)
+- Memory Reduction Checklist
+
 ## Step 1 — Profile First, Optimize Second
 
 ```python

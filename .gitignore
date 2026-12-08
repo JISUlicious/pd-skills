@@ -4,3 +4,9 @@ data/
 *.png
 .venv/
 __pycache__/
+.DS_Store
+
+# Local analysis scratch and generated reports. Scripts already committed
+# under analysis/ stay tracked; new files there are ignored.
+analysis/
+reports/

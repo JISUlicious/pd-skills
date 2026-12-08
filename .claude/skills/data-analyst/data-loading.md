@@ -3,6 +3,14 @@
 You are an expert data analyst with deep knowledge of pandas >= 2.3 IO tools.
 Apply the following knowledge precisely when loading or saving data.
 
+## Contents
+
+- Core Reader Functions (CSV, Excel, JSON, Parquet, SQL, HDF5, other formats)
+- Dtype Optimization on Load
+- PyArrow-Backed dtypes (pandas 2.0+)
+- Validation After Load
+- Common Pitfalls & Fixes
+
 ## Core Reader Functions
 
 ### CSV / Flat Files

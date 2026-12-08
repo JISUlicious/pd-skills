@@ -27,9 +27,9 @@ cp -r pd-skills/.claude/skills/data-analyst-ko ~/.claude/skills/
 
 ## What's inside
 
-A 14-file methodology covering the full data-analysis workflow, with two
-complementary entry points: feature importance (associational) and
-root-cause analysis (causal). Highlights:
+A `SKILL.md` router plus topic-by-topic reference files covering the full
+data-analysis workflow, with two complementary entry points: feature
+importance (associational) and root-cause analysis (causal). Highlights:
 
 - **EDA workflow** — structured 9-step exploration with point-mass guard,
   Spearman correlations, derived-column / target-leakage check, and
@@ -44,7 +44,17 @@ root-cause analysis (causal). Highlights:
 - **Root-cause analysis** — change-point detection (PELT, CUSUM), SPC
   (Shewhart, EWMA, Cp/Cpk), commonality with Fisher exact + lift +
   Bonferroni, causal-inference primer (DAG, DiD, propensity matching,
-  dowhy refutation), DOE/ANOVA with effect sizes.
+  dowhy refutation), DOE/ANOVA with effect sizes, occurrence vs. escape
+  cause.
+- **Qualitative and manufacturing RCA** — MSA gauge check, Pareto,
+  Is/Is-Not, Fishbone, 5-Why with statistical falsification, wafer-map
+  spatial patterns (KDE, Ripley's K), D5 verification with power
+  analysis, and an 8D-framed Tier 2 report with self-contained HTML
+  output.
+- **Runnable diagnostic probes** — `scripts/` ships the Pre-Modeling
+  Diagnostics (collinearity, null audit, leakage, cluster representative,
+  plus a combined audit) as CLI probes on pandas/numpy/scipy only, with a
+  0 / 1 / 2 exit-code contract and `--json` output for agents and CI.
 - **Plotly default** — interactive HTML by default; matplotlib/seaborn as
   fallback for static publication figures.
 - **pandas 3.0 compliant** — no `inplace=True`, CoW-safe, lowercase
@@ -83,7 +93,9 @@ each diagnostic capability:
   priority rules)
 
 These also serve as worked examples of how to apply the skill to a fresh
-dataset.
+dataset. The probes under `scripts/` are calibrated against the same Ames
+dataset; their expected findings are listed in
+[`scripts/README.md`](.claude/skills/data-analyst/scripts/README.md).
 
 ## Layout
 
@@ -92,6 +104,7 @@ dataset.
 ├── .claude/
 │   └── skills/
 │       ├── data-analyst/         ← English skill (Anthropic Agent Skills spec)
+│       │   └── scripts/          ← runnable Pre-Modeling Diagnostic probes
 │       └── data-analyst-ko/      ← Korean skill (auto-discovered)
 ├── .claude-plugin/
 │   └── marketplace.json          ← explicit manifest for the skills CLI

@@ -21,8 +21,24 @@ skills-ko/
     ├── performance-optimization.md
     ├── visualization.md
     ├── advanced-pandas.md
+    ├── collinearity-diagnostics.md
     ├── feature-importance.md
-    └── root-cause-analysis.md
+    ├── importance-methods.md
+    ├── root-cause-analysis.md
+    ├── rca-causal-analysis.md
+    ├── rca-commonality.md
+    ├── rca-d5-verification.md
+    ├── rca-qualitative.md
+    ├── rca-reporting.md
+    ├── rca-wafer-spatial.md
+    └── scripts/                       ← 진단 프로브
+        ├── README.md                  ← 번역 대상
+        ├── _probe_utils.py            ← .py는 영문판과 byte-identical
+        ├── collinearity_probe.py
+        ├── null_audit_probe.py
+        ├── leakage_probe.py
+        ├── cluster_representative.py
+        └── premodel_audit.py
 ```
 
 ## 번역 원칙
@@ -42,6 +58,10 @@ skills-ko/
 
 4. **고유명사/제품명은 원어 유지** — Anthropic, Plotly, XGBoost, SHAP,
    PyArrow, Ridge, Lasso 등은 영문 그대로 사용합니다.
+
+5. **`scripts/*.py`는 번역하지 않음** — 실행되는 코드이므로 주석까지
+   영문판과 byte-identical로 복사합니다. `scripts/`에서는 `README.md`만
+   번역합니다.
 
 ## 유지보수 흐름
 

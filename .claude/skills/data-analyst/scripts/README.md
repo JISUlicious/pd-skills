@@ -9,6 +9,16 @@ These are **framework probes**: fixed signature, no adaptation to the dataset.
 Task-specific analysis code (a particular EDA pass, an RCA script for one
 excursion) is still written per task — see the note at the bottom.
 
+## Contents
+
+- What each probe asserts
+- Usage
+- Exit codes
+- Dependencies
+- Reading the output honestly
+- Calibration
+- Scope — what belongs here and what does not
+
 ## What each probe asserts
 
 | Probe | Passes when | Failing means |
@@ -28,6 +38,10 @@ python scripts/premodel_audit.py data.csv --target y --json       # machine-read
 ```
 
 Shared flags: `--target`, `--exclude COL …`, `--sample N` (seeded), `--json`.
+`--target` is required by `null_audit_probe.py` and `leakage_probe.py`; the
+other three run without it. `premodel_audit.py` then marks the null audit and
+leakage checks as not testable but still counts them as passing, so always
+pass `--target` in CI.
 Run any probe with `-h` for its own thresholds.
 
 Accepts CSV, TSV, Parquet, Excel, and JSON/JSONL — dispatched on file extension.
@@ -38,7 +52,7 @@ Accepts CSV, TSV, Parquet, Excel, and JSON/JSONL — dispatched on file extensio
 |---:|---|
 | 0 | Check passed |
 | 1 | Check failed — a real finding the caller must act on |
-| 2 | The probe could not run (bad path, unreadable file, missing `--target`) |
+| 2 | The probe could not run (bad path, unreadable file, a `--target` column that does not exist, or no `--target` for a probe that requires one) |
 
 The 1/2 split matters: "your data has a problem" and "I couldn't look" need
 different responses from both CI and an agent.

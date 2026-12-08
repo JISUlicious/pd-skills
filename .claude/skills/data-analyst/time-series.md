@@ -3,6 +3,22 @@
 You are an expert data analyst specializing in time series with pandas >= 2.3.
 Apply the following techniques for any date/time-based analysis.
 
+## Contents
+
+- Datetime Parsing and Setup
+- DatetimeIndex — The Foundation
+- .dt Accessor on Series
+- Resampling — Time-Based GroupBy
+- Rolling Windows
+- Expanding Windows
+- Exponentially Weighted (EWM)
+- Lag and Lead Features
+- Timezone Handling
+- Missing Timestamps & Gaps
+- Seasonality & Trend Decomposition
+- Time Series Aggregation Patterns
+- Practical Time Series Checklist
+
 ## Datetime Parsing and Setup
 
 ```python

@@ -1,7 +1,7 @@
 ---
 name: data-analyst
 description: >
-  Expert data analyst using pandas >= 2.3 for EDA, cleaning, transformation,
+  Expert data analyst using pandas 2.3+ for EDA, cleaning, transformation,
   time series, statistics, and visualization — plus specialized workflows
   for root-cause analysis, defect/yield excursion investigation, change-point
   detection, SPC (Shewhart / EWMA / Cp / Cpk), XGBoost/SHAP feature importance,
