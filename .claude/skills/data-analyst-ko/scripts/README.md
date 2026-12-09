@@ -26,7 +26,7 @@
 | `collinearity_probe.py` | 어떤 피처도 다른 피처와 중복되지 않음 — 모든 VIF가 심각 임계값 미만이고 결정적인 교차 타입 결속이 없음 | OLS β의 부호가 재실행마다 뒤집히고, 중복 클러스터 내에서 "최상위 드라이버"는 임의적임 |
 | `null_audit_probe.py` | 모든 칼럼이 완전하거나, 그 결측이 타깃에 대한 신호를 담고 있지 않음 | `dropna()`가 표본을 자기선택된 하위 집단으로 축소함. 이후의 모든 계수는 모집단이 아니라 그 하위 집단을 설명함 |
 | `leakage_probe.py` | 타깃을 재진술하는 피처가 없고, 요약 롤업이 자신의 구성 요소를 가리지 않음 | 모델의 최상위 드라이버가 동어반복이며 R²는 관계가 아니라 항등식을 측정함 |
-| `cluster_representative.py` | 모든 다중공선 클러스터가 방어 가능한 대표 하나로 정리됨 | 최소 한 클러스터가 실질적 동점 — 여기서 임의로 고르면 분석의 결론이 조용히 바뀜 |
+| `cluster_representative.py` | 모든 다중공선 클러스터가 방어 가능한 대표 하나로 정리됨 (`--context rca`에서는 움직인 멤버 중 가장 상류의 것) | 최소 한 클러스터가 실질적 동점 — 여기서 임의로 고르면 분석의 결론이 조용히 바뀜. `rca`에서는 `--order`가 없거나, 움직인 멤버에 공정 단계가 없을 때도 실패 |
 | `premodel_audit.py` | 진단 4종 전체 통과 (위 세 가지 + 타깃 왜도) | 어느 항목이 막았는지 개별 출력에 표시됨 |
 
 ## 사용법
@@ -43,6 +43,19 @@ python scripts/premodel_audit.py data.csv --target y --json       # 기계 판�
 '검사 불가'로 표시하지만 통과로 집계하므로, CI에서는 항상 `--target`을
 지정하세요.
 각 프로브의 고유 임계값은 `-h`로 확인하세요.
+
+`cluster_representative.py --context rca`는 멤버를 타겟 대신 변화점에서의
+이동 크기로 순위 매긴 뒤, 움직인 멤버 중 가장 상류의 것을 남깁니다:
+
+```bash
+python scripts/cluster_representative.py lots.csv --context rca \
+    --time-col date --change-at 2008-08-21 --order process_order.csv
+```
+
+`--order`는 JSON 객체 `{"feature": step}` 또는 처음 두 열이 피처와
+공정 단계인 표입니다. 단계 번호가 작을수록 공정 앞쪽입니다. 없으면
+종료 코드 1로 끝납니다. 남긴 멤버가 이동이 가장 큰 대리값일 뿐이니
+클러스터를 묶음으로 보고하세요.
 
 CSV, TSV, Parquet, Excel, JSON/JSONL을 지원하며 확장자로 판별합니다.
 

@@ -25,7 +25,7 @@
 무용합니다.
 
 `collinearity-diagnostics.md`의 프레임워크(5-우선순위
-`select_cluster_representative()` 헬퍼)를 사용하되, 한 가지 결정적 오버라이드를
+`select_cluster_representative()` 헬퍼)를 사용하되, RCA용 오버라이드 두 가지를
 적용합니다:
 
 > **RCA용 우선순위 3 오버라이드:** 클러스터 멤버를 *전체 타겟 상관*이
@@ -33,6 +33,15 @@
 > 전체적으로 가장 예측력이 좋은 센서와 이상이 발생했을 때 가장 많이
 > 움직인 센서는 종종 다릅니다. SECOM이 이를 경험적으로 검증했습니다:
 > SHAP 상위 10개와 CPD 공통성 상위 10개는 10개 중 1개만 겹쳤습니다.
+
+> **공정 순서 오버라이드:** 어떤 멤버가 *움직였는지*는 `|Δ|`로 정하고,
+> 어느 것을 *남길지*는 공정 순서로 정합니다. `|Δ|`가 가장 큰 멤버는
+> 이동을 증폭하는 하류 센서인 경우가 많고, 그것을 남기면 찾던 원인이
+> 버려집니다. `process_order`(라우팅 / MES의 열별 공정 단계 번호, 작을수록
+> 앞)를 넘기면 헬퍼는 움직인 멤버 중 가장 상류의 것을 남깁니다. 공정
+> 순서가 없으면 남은 멤버는 계산용 대리값일 뿐입니다. 대리값이 아니라
+> **클러스터**를 발견으로 보고하고, 상류로 추적하세요
+> (`rca-causal-analysis.md` § 상류 추적).
 
 ```python
 def shift_score(pre_df, post_df, col):
@@ -43,25 +52,32 @@ def shift_score(pre_df, post_df, col):
         return 0.0
     return abs(post.mean() - pre.mean()) / pre.std()
 
-# 클러스터별 — pre_df / post_df는 변화점 윈도우로 정의
+# 클러스터별 — pre_df / post_df는 변화점 윈도우로 정의.
+# process_order: {열: 공정 단계 번호, 작을수록 앞}; 모르면 None.
 for cluster in find_clusters(X[sensor_cols], rho_threshold=0.85):
     keep, drop, reason = select_cluster_representative(
         X, y=None, cluster_cols=cluster,
         score_fn=lambda Xf, _y, c: shift_score(pre_df, post_df, c),
+        process_order=process_order,
     )
     if keep is None:
-        print(f"⚠ AMBIGUOUS cluster — flag for engineer review: {cluster}")
+        print(f"⚠ AMBIGUOUS cluster — flag for engineer review: {cluster} ({reason})")
         continue
     print(f"cluster {cluster} → represented by {keep} ({reason})")
     sensor_cols = [c for c in sensor_cols if c not in drop]
 ```
 
+프로브도 명령줄에서 같은 일을 합니다:
+`python scripts/cluster_representative.py lots.csv --context rca --time-col date --change-at 2008-08-21 --order process_order.csv`.
+`--order`가 없으면 선택이 대리값일 뿐이므로 종료 코드 1로 끝납니다.
+
 RCA 서술에 클러스터 단위 발견을 보고:
 
 > "**8개 챔버 상태 센서 클러스터** (s406, s540, s268, s405, s539,
-> s267, s058, s007)가 변화점에서 이동했습니다. 클러스터 대표는
-> `s406` (Δ = +5.15, 정규화 +4.5σ). 근본 원인 조사 시 단일 물리
-> 현상으로 취급하세요."
+> s267, s058, s007)가 변화점에서 이동했습니다. 가장 크게 이동한 것은
+> `s406` (Δ = +5.15, 정규화 +4.5σ). SECOM 센서는 익명이라 공정 순서가
+> 없으므로 `s406`은 대리값이지 근본 원인 주장이 아닙니다. 클러스터를
+> 단일 물리 현상으로 취급하고 상류로 추적하세요."
 
 — *"8개 개별 센서가 이동했습니다"*가 *아닙니다*. 후자는 동일한 물리적
 사건에 대한 중복 측정값들에 엔지니어의 주의를 분산시킵니다.

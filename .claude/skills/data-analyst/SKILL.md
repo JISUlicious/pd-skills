@@ -74,7 +74,7 @@ quality static output.
 | XGBoost recipe + SHAP / permutation / gain + cross-method + interactions | `importance-methods.md` |
 | RCA framework + change-point (PELT/CUSUM) + SPC (Shewhart/EWMA/Cp/Cpk) + decision cheatsheet + anti-patterns | `root-cause-analysis.md` |
 | RCA commonality — Fisher / BH-FDR / cluster collapse / frequent-itemset | `rca-commonality.md` |
-| RCA causal inference — DAG / DiD / propensity / dowhy / DOE / ANOVA | `rca-causal-analysis.md` |
+| RCA causal inference — DAG / upstream tracing (mediator vs. proxy) / DiD / propensity / dowhy / DOE / ANOVA | `rca-causal-analysis.md` |
 | RCA qualitative — Pareto (80/20), Fishbone (6M), 5-Why + falsification | `rca-qualitative.md` |
 | RCA D5 verification — did the fix work (power / pre-post / rule stability) | `rca-d5-verification.md` |
 | RCA wafer-map / spatial defect patterns (KDE, Ripley's K, taxonomy) | `rca-wafer-spatial.md` |
@@ -90,7 +90,7 @@ For **statistical analysis**: read `statistical-analysis.md`, `visualization.md`
 For **feature importance / non-linear drivers**: read `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 For **RCA — change-point / SPC / anti-patterns / end-to-end workflow**: read `root-cause-analysis.md`
 For **RCA commonality (which sensors / factors shifted)**: read `root-cause-analysis.md`, `rca-commonality.md`
-For **RCA causal analysis or DOE**: read `rca-causal-analysis.md`
+For **RCA causal analysis, tracing a factor to its upstream driver, or DOE**: read `rca-causal-analysis.md`
 For **RCA qualitative (Pareto / Fishbone / 5-Why)**: read `rca-qualitative.md`
 For **RCA D5 verification (did the fix work)**: read `rca-d5-verification.md`
 For **RCA wafer-map / spatial defect patterns**: read `rca-wafer-spatial.md`
@@ -152,7 +152,8 @@ when the dataset has both types.
 When VIF is severe and the downstream method can't tolerate it, use
 `select_cluster_representative()` (priority-ordered: aggregate → summary
 name → score-by-context → completeness → variance → ambiguous-flag) to
-pick which feature to keep. See `collinearity-diagnostics.md`.
+pick which feature to keep. In RCA, process order runs first: keep the
+most upstream member that shifted. See `collinearity-diagnostics.md`.
 
 ### 2. Null-handling audit (dtype-aware)
 

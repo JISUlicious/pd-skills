@@ -1,13 +1,15 @@
 # RCA Causal Inference and Designed Experiments
 
 The distinction between correlation and causation for RCA. Contains both
-the observational / retrospective toolkit (DAG, DiD, propensity matching,
-dowhy) and the designed-experiment toolkit (ANOVA / Tukey / effect size).
+the observational / retrospective toolkit (DAG, upstream tracing, DiD,
+propensity matching, dowhy) and the designed-experiment toolkit (ANOVA /
+Tukey / effect size).
 
 ## Contents
 
 - Reject: reverse causation / common cause / selection / temporal mismatch
 - Build a minimal DAG
+- Tracing upstream — when the surfaced factor has its own driver (mediator vs. proxy, tiered causal discovery)
 - Diff-in-Differences (DiD)
 - Propensity score matching
 - `dowhy` — principled causal inference with explicit assumptions
@@ -16,10 +18,11 @@ dowhy) and the designed-experiment toolkit (ANOVA / Tukey / effect size).
 - Effect size: statistical vs. practical significance
 
 Read this file when working on: "did X *cause* Y to shift", "estimating
-the counterfactual", "should we roll back the recipe change", or "we
-ran a DOE, what mattered". Pairs with `root-cause-analysis.md` § 1
-(CPD provides the pre/post window) and `rca-commonality.md` (surfaces
-the candidate cause to feed into DiD / dowhy).
+the counterfactual", "should we roll back the recipe change", "what
+drives the factor we found", or "we ran a DOE, what mattered". Pairs with
+`root-cause-analysis.md` § 1 (CPD provides the pre/post window) and
+`rca-commonality.md` (surfaces the candidate cause to feed into DiD /
+dowhy).
 
 ## Reject before believing
 
@@ -45,6 +48,156 @@ Then identify backdoor paths: any path from X to Y through an unblocked
 common ancestor is a confounder. The fix is to either (a) condition on
 the confounder, (b) find an instrument, or (c) acknowledge the limitation
 in the report.
+
+## Tracing upstream — when the surfaced factor has its own driver
+
+Commonality, SHAP and CPD often surface a **proximate** factor `a`
+(chamber pressure, sintering shrinkage) while the actionable cause is an
+upstream `b` that drives it (a recipe set point, a powder lot). "Pressure
+was high" is not a root cause until you know why. Work through the steps
+in order; most cases resolve by step 3.
+
+**0. Ask why only `a` surfaced.** Each reason has its own fix:
+
+| Why `b` was missed | Fix |
+|---|---|
+| `b` lives in another system (material lot, an upstream step) and was never joined | Extend the lot-genealogy join upstream (`merging-joining.md`) |
+| `b` was dropped as a member of `a`'s collinear cluster | Pick representatives by process order (`rca-commonality.md`) |
+| `b` is lot-level or categorical, or moved days before `a` | Aggregate both to the same unit; widen the pre/post window by the process lead time |
+| `a` is a controlled variable | Look at the manipulated variable (heater power, valve position) — a control loop holds `a` steady and moves the actuator instead |
+
+**1. List `a`'s possible parents from structure, not from the data.**
+Only variables measured at earlier process steps (routing / MES) can
+drive `a`; drop everything downstream. FMEA cause chains and
+process → structure → property links add candidates. Time order is the
+strongest constraint you have, and it costs nothing.
+
+**2. Recurse — make `a` the target.** Re-run the same pipeline with `a`
+as the outcome and only its upstream candidates as features: CPD on `a`
+(`root-cause-analysis.md` § 1), then commonality. A driver's onset must
+precede `a`'s, so compare the CUSUM start times. This is 5-Why with
+data, one level per pass (`rca-qualitative.md` § 5-Why with statistical
+falsification).
+
+**3. Mediator or proxy?** With a candidate `b` in hand, test what `a`
+is. The answer changes the corrective action:
+
+| Holding the other fixed… | Structure | What it means for D6 / D7 |
+|---|---|---|
+| `a` stops predicting the outcome once `b` is held | `b → a`, `b → outcome` — `a` is a **proxy** | Controlling `a` does nothing; act on `b` |
+| `b` stops predicting the outcome once `a` is held | `b → a → outcome` — `a` is a **mediator** | Controlling `a` contains the defect (D3 / D6); `b` is the root for D7 |
+| Both still predict | Partial mediation | Both paths need an action |
+| `b` and `a` too collinear to separate (\|r\| ≥ 0.95) | Inseparable by observation | Go to step 6 — intervene |
+
+```python
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+
+def partial_corr(x, y, z):
+    """Pearson r(x, y | z) and its p-value (df = n - 3)."""
+    x, y, z = (np.asarray(v, dtype=float) for v in (x, y, z))
+    Z = np.column_stack([np.ones_like(z), z])
+    ex = x - Z @ np.linalg.lstsq(Z, x, rcond=None)[0]
+    ey = y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0]
+    r = float(np.corrcoef(ex, ey)[0, 1])
+    dof = len(x) - 3
+    t = r * np.sqrt(dof / max(1e-12, 1.0 - r * r))
+    return r, float(2 * stats.t.sf(abs(t), dof))
+
+
+def mediator_or_proxy(df, upstream, proximate, outcome, *,
+                      alpha=0.05, inseparable_r=0.95):
+    """Is `proximate` (what the analysis surfaced) a mediator of `upstream`,
+    or only its proxy? `upstream` must sit at an earlier process step: the
+    test is symmetric and cannot supply the direction itself."""
+    d = df[[upstream, proximate, outcome]].dropna()
+    r_link, p_link = stats.pearsonr(d[upstream], d[proximate])
+    out = {"n": len(d), "r(upstream, proximate)": round(float(r_link), 3)}
+    if p_link >= alpha:
+        return "unrelated", out          # upstream does not drive proximate
+    if abs(r_link) >= inseparable_r:
+        return "inseparable", out        # only an intervention can split them
+    r_p, p_p = partial_corr(d[proximate], d[outcome], d[upstream])
+    r_u, p_u = partial_corr(d[upstream], d[outcome], d[proximate])
+    out |= {"r(proximate, outcome | upstream)": round(r_p, 3), "p_proximate": p_p,
+            "r(upstream, outcome | proximate)": round(r_u, 3), "p_upstream": p_u}
+    verdict = {
+        (True, False): "mediator",       # upstream → proximate → outcome
+        (False, True): "proxy",          # upstream → proximate, upstream → outcome
+        (True, True): "partial",         # both paths carry the effect
+        (False, False): "undetermined",  # too little data to tell
+    }[(p_p < alpha, p_u < alpha)]
+    return verdict, out
+
+
+verdict, detail = mediator_or_proxy(lots, "powder_d50", "shrinkage", "ir_fail_rate")
+```
+
+Read it with three cautions:
+- **Direction comes from step 1.** `b → a → y` and `a → b → y` leave
+  the same footprint, so the function trusts you that `upstream` really
+  is upstream.
+- **"Not significant" is not "zero".** On a few dozen lots, read the
+  partial r values, not only the verdict.
+- **It is linear.** Log-transform skewed variables first. Use Pearson,
+  not ranks: partial correlation on ranks inflated the false
+  "upstream still matters" rate to 7–8 % at α = 0.05 in simulation;
+  Pearson held 5 %.
+
+For the size of the direct and indirect effects rather than a verdict,
+use a formal mediation model (`statsmodels.stats.mediation.Mediation`).
+
+**4. Many candidates, thin process knowledge — causal discovery with
+tiers.** The PC algorithm (`causal-learn`) learns a graph from
+conditional independences. Fed the process order as tiers, it cannot
+draw a later → earlier edge. Without tiers, a chain `b – a – y` comes
+out undirected, because the data alone cannot orient it:
+
+```python
+from causallearn.search.ConstraintBased.PC import pc
+from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
+from causallearn.graph.GraphNode import GraphNode
+
+# step index per variable from the routing; the outcome goes last
+tiers = {"powder_d50": 0, "binder_ratio": 0, "press_density": 1,
+         "shrinkage": 2, "ir_fail_rate": 3}
+bk = BackgroundKnowledge()
+for name, tier in tiers.items():
+    bk.add_node_to_tier(GraphNode(name), tier)    # forbids later → earlier edges
+cg = pc(lots[list(tiers)].dropna().to_numpy(), alpha=0.05, indep_test="fisherz",
+        node_names=list(tiers), background_knowledge=bk, show_progress=False)
+print([str(e) for e in cg.G.get_graph_edges()])    # e.g. 'powder_d50 --> shrinkage'
+```
+
+Manufacturing samples are small, and PC adds and drops edges easily. In
+a simulation with 500 lots it oriented every true edge but also added a
+false one. So run it on the shortlist from steps 1–2 (about 15
+variables at most), re-run on bootstrap resamples, and keep only edges
+found in most of them. FCI, in the same library, also marks pairs that
+may share an **unmeasured** common cause — useful when `b` was never
+collected.
+
+**5. Sensor time series — does `b` lead `a`?** A lagged cross-correlation
+or a Granger test asks whether `b`'s past improves the prediction of `a`.
+PCMCI (`tigramite`) does the same for many series while handling
+autocorrelation:
+
+```python
+from statsmodels.tsa.stattools import grangercausalitytests
+
+# second column → first: does b help predict a? Difference first —
+# a shared trend (tool ageing, season) fakes a lead.
+res = grangercausalitytests(ts[["a", "b"]].diff().dropna(), maxlag=6)
+pvals = {lag: r[0]["ssr_ftest"][1] for lag, r in res.items()}
+```
+
+**6. Confirm by intervention.** Move `b` and watch `a` and the outcome:
+run a DOE on `b`, or use a natural experiment. A material-lot switch or
+a recipe change on `b` is a ready-made treatment for DiD (next section).
+A mediator or proxy verdict from step 3 is a hypothesis until this step
+or a DiD backs it.
 
 ## Diff-in-Differences (DiD) — workhorse for pre/post-change excursions
 

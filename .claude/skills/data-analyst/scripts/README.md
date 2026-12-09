@@ -26,7 +26,7 @@ excursion) is still written per task — see the note at the bottom.
 | `collinearity_probe.py` | No feature is redundant with the others — every VIF below the severe threshold, no deterministic cross-type binding | OLS β will flip sign across re-runs; "top driver" is arbitrary within the redundant cluster |
 | `null_audit_probe.py` | Every column is complete, or its missingness carries no signal about the target | `dropna()` restricts the sample to a self-selected subgroup; every downstream coefficient describes that subgroup, not the population |
 | `leakage_probe.py` | No feature restates the target, and no summary rollup shadows its own components | The model's top driver is a tautology and R² measures an identity, not a relationship |
-| `cluster_representative.py` | Every multicollinear cluster resolves to one defensible representative | At least one cluster is a genuine tie — picking arbitrarily silently changes what the analysis concludes |
+| `cluster_representative.py` | Every multicollinear cluster resolves to one defensible representative (with `--context rca`, the most upstream member that shifted) | At least one cluster is a genuine tie — picking arbitrarily silently changes what the analysis concludes. In `rca` it also fails without `--order`, or when a shifted member has no process step |
 | `premodel_audit.py` | All four diagnostics pass (the three above plus target skew) | The per-check output names which one blocked |
 
 ## Usage
@@ -43,6 +43,20 @@ other three run without it. `premodel_audit.py` then marks the null audit and
 leakage checks as not testable but still counts them as passing, so always
 pass `--target` in CI.
 Run any probe with `-h` for its own thresholds.
+
+`cluster_representative.py --context rca` ranks members by their shift at a
+change point instead of by the target, then keeps the most upstream member
+that moved:
+
+```bash
+python scripts/cluster_representative.py lots.csv --context rca \
+    --time-col date --change-at 2008-08-21 --order process_order.csv
+```
+
+`--order` is a JSON object `{"feature": step}` or a table whose first two
+columns are feature and step; a lower step is earlier in the process. Without
+it the run exits 1: each kept member is only the largest-shift stand-in, so
+report each cluster as a group.
 
 Accepts CSV, TSV, Parquet, Excel, and JSON/JSONL — dispatched on file extension.
 

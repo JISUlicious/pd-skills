@@ -28,7 +28,7 @@ out alternative explanations.
 
 **Extended references (level-1 from `SKILL.md`):**
 - `rca-commonality.md`      — Fisher / BH-FDR / cluster collapse (was § 3)
-- `rca-causal-analysis.md`  — DAG / DiD / dowhy / DOE (was § 4 + § 5)
+- `rca-causal-analysis.md`  — DAG / upstream tracing / DiD / dowhy / DOE (was § 4 + § 5)
 - `rca-qualitative.md`      — Pareto / Fishbone / 5-Why with falsification
 - `rca-d5-verification.md`  — did the fix work?
 - `rca-wafer-spatial.md`    — wafer-map / spatial defect patterns
@@ -407,6 +407,10 @@ START: What kind of question?
    │             └→ DiD if a known change at T (rca-causal-analysis.md)
    │                └→ Causal refutation (rca-causal-analysis.md: dowhy)
    │
+   ├── "We found X, but what drives X?" (proximate cause)
+   │       └→ Tracing upstream: process order → recurse on X → mediator
+   │          vs. proxy → intervene (rca-causal-analysis.md)
+   │
    ├── "We ran a DOE, what mattered?"
    │       └→ ANOVA + Tukey HSD + effect size (rca-causal-analysis.md)
    │
@@ -435,7 +439,8 @@ verbatim CSS block (§ 7b).
 | Comparing tools/operators without case-mix control | Tool A "looks worst" but only runs the hard lots | Stratify by lot type, or use propensity matching |
 | SPC on autocorrelated data | False alarms every other subgroup | Check `series.autocorr()`; if > 0.5, chart AR(1) residuals |
 | Cherry-picking the "most affected" entity | Headline cause is the outlier, not the systemic driver | Sweep all entities; require Bonferroni-significant lift |
-| Surface-cause vs. root-cause confusion | "Pressure was high" — but *why* was pressure high? | Apply 5-why depth; the root is upstream of the proximate change |
+| Surface-cause vs. root-cause confusion | "Pressure was high" — but *why* was pressure high? | Trace upstream: candidates from process order, recurse with the proximate factor as target, then test mediator vs. proxy (`rca-causal-analysis.md` § Tracing upstream) |
+| Keeping the loudest member of a collinear cluster | The cluster is represented by the sensor with the biggest shift — a downstream amplifier — and its upstream driver is dropped | Keep the most upstream member that shifted (`rca-commonality.md`); with no process order, report the cluster as a group |
 | Multiple testing without correction | "Found 47 significant factors" with α=0.05 across 940 sensors | Bonferroni controls the family-wise error (≤5% chance of *any* false positive — conservative); BH-FDR controls the false discovery rate (~5% of *declared* discoveries are false). At SECOM scale BH-FDR is usually the right trade-off. |
 | Reporting p-value without effect size | "p < 0.0001" on a 0.1pp shift in a metric with 5pp seasonality | Always pair p-values with η² / Cohen's d / lift |
 | Reporting only the occurrence cause | "Recipe change caused the defect — closed" (silently: no monitor caught it, will recur) | Report **occurrence** AND **escape** — see `rca-causal-analysis.md` § 4.5. D7 needs the escape to prevent recurrence. |
