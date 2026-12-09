@@ -66,6 +66,7 @@ print(f"pandas {pd.__version__}, numpy {np.__version__}")
 | 기술통계, 가설 검정, A/B 테스트 | `statistical-analysis.md` |
 | Dtype, PyArrow, 메모리, 벡터화, CoW | `performance-optimization.md` |
 | Plotly(기본), Matplotlib & Seaborn(정적), 대시보드 | `visualization.md` |
+| 멀티바리 차트 — 인자 계층별 중첩 박스플롯(JMP Variability Chart), 응답 쌓기 | `multi-vari-chart.md` |
 | Categorical, Styler, eval, nullable 타입, pipe | `advanced-pandas.md` |
 | VIF / 다중공선성 / 혼합 타입 결합 / 클러스터 대표 선택 | `collinearity-diagnostics.md` |
 | 특성 중요도 에스컬레이션 + 진단(왜도, 결측) + 누수 + 보고 | `feature-importance.md` |
@@ -85,6 +86,7 @@ print(f"pandas {pd.__version__}, numpy {np.__version__}")
 **데이터 정제**: `data-cleaning.md`, `indexing-selection.md`
 **피처 엔지니어링**: `data-transformation.md`, `time-series.md`
 **통계 분석**: `statistical-analysis.md`, `visualization.md`
+**중첩된 인자 수준별 응답 비교 (멀티바리 차트 / 중첩 박스플롯)**: `multi-vari-chart.md`, `visualization.md`
 **피처 중요도 / 비선형 드라이버**: `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 **RCA — 변화점 / SPC / 안티패턴 / 종단 간 워크플로**: `root-cause-analysis.md`
 **RCA 공통성 (어떤 센서 / 요인이 이동했는가)**: `root-cause-analysis.md`, `rca-commonality.md`

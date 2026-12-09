@@ -394,8 +394,12 @@ plt.tight_layout(); plt.show()
 import seaborn as sns
 sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0)
 
-# Box plots for outlier detection
-df[numeric_cols].plot(kind="box", subplots=True, figsize=(14, 6))
+# 이상값 탐지용 박스플롯 — 모든 점을 아래에, 박스는 위에
+long = df[numeric_cols].melt(var_name="column", value_name="value")
+g = sns.catplot(data=long, col="column", col_wrap=4, y="value", kind="strip",
+                color="#0072B2", size=4, alpha=0.45, sharey=False, height=2.6)
+g.map_dataframe(sns.boxplot, y="value", fill=False, color="0.15", width=0.5,
+                showfliers=False, zorder=3)
 
 # Value counts bar chart
 df["category"].value_counts().plot(kind="bar")

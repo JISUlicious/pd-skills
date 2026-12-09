@@ -20,6 +20,7 @@ skills-ko/
     ├── statistical-analysis.md
     ├── performance-optimization.md
     ├── visualization.md
+    ├── multi-vari-chart.md
     ├── advanced-pandas.md
     ├── collinearity-diagnostics.md
     ├── feature-importance.md

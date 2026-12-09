@@ -16,7 +16,7 @@
 
 ## 목차
 
-- Plotly — 기본 레시피 (선, 막대, 산점도, 분포, 지도, 주석)
+- Plotly — 기본 레시피 (선, 막대, 산점도, 분포, 중첩 박스플롯, 지도, 주석)
 - Plotly 대시보드 (서브플롯)
 - 정적 그림 — Matplotlib 및 Seaborn
 - 시각화 모범 사례
@@ -118,9 +118,14 @@ fig = px.histogram(df, x="revenue", color="segment",
                    title="Revenue by Segment")
 fig.show()
 
-# 그룹별 박스 플롯
-fig = px.box(df, x="segment", y="revenue", color="segment",
-             points="outliers", title="Revenue Distribution by Segment")
+# 그룹별 박스 플롯 — 모든 점을 아래에, 박스는 위에 대비되는 색으로
+fig = px.strip(df, x="segment", y="revenue", title="Revenue Distribution by Segment")
+fig.update_traces(jitter=0.5, marker=dict(size=5, opacity=0.45, color="#0072B2"))
+box = px.box(df, x="segment", y="revenue").update_traces(
+    boxpoints="outliers", marker_opacity=0,               # 수염은 1.5×IQR에서 멈춤
+    line=dict(color="#262626", width=1.1), fillcolor="rgba(0,0,0,0)", hoveron="boxes")
+fig.add_traces(box.data)                                  # 마지막에 추가해 위에 그려짐
+fig.update_layout(boxmode="overlay")
 fig.show()
 
 # 바이올린 플롯 — 전체 분포 형태
@@ -129,6 +134,33 @@ fig = px.violin(df, x="region", y="revenue", color="region",
                 title="Revenue Distribution by Region")
 fig.show()
 ```
+
+### 인자 계층별 중첩 박스플롯 (멀티바리 차트)
+
+응답 하나를 중첩된 인자로 나누고, 가장 안쪽 칸마다 박스를 하나씩 그린 뒤
+수준을 축 라벨로 층층이 쌓는 차트입니다. 멀티바리 차트(multi-vari chart)라고
+하며, JMP에서는 Variability Chart라고 부릅니다. 변동이 계층의 *어느 단계*에
+있는지 볼 때 씁니다. 예를 들면 라인 › 챔버 › PM 후 경과 시간 범위입니다.
+두 단계까지는 Plotly의 `multicategory` 축에 들어갑니다:
+
+```python
+d = df.sort_values(["chamber", "pm_bin"])          # 축 순서 = 처음 등장한 순서
+x = [d["chamber"], d["pm_bin"].astype(str)]
+fig = go.Figure([
+    go.Box(x=x, y=d["thickness"], boxpoints="all", jitter=0.5, pointpos=0,  # 점, 박스는 숨김
+           line_width=0, fillcolor="rgba(0,0,0,0)",
+           marker=dict(size=5, opacity=0.45, color="#0072B2")),
+    go.Box(x=x, y=d["thickness"], boxpoints="outliers", marker_opacity=0,   # 맨 위의 박스
+           line=dict(color="#262626", width=1.1), fillcolor="rgba(0,0,0,0)"),
+])
+fig.update_layout(boxmode="overlay", showlegend=False)
+fig.update_xaxes(type="multicategory", fixedrange=True)   # 끌면 y만 확대·축소
+fig.show()
+```
+
+세 번째 단계, 아래로 쌓는 두 번째 응답, n 라벨, JMP와 맞는 분위수, 수염 밖
+점의 강조색, 연속형 인자 구간화, 그리고 차트가 암시한 것을 확인하는 검정은
+`multi-vari-chart.md`를 읽습니다.
 
 ### 상관관계 히트맵 (sns.heatmap 대체)
 
@@ -321,9 +353,12 @@ df["revenue"].plot(kind="hist", bins=50, density=True, alpha=0.5, ax=ax)
 df["revenue"].plot(kind="kde", ax=ax, color="red", linewidth=2)
 plt.tight_layout(); plt.savefig("dist.png", dpi=300, bbox_inches="tight")
 
-# 그룹별 박스 플롯
-df.boxplot(column="revenue", by="segment", figsize=(10, 6))
-plt.suptitle("")  # 자동 추가된 제목 제거
+# 그룹별 박스 플롯 — 모든 점을 아래에, 박스는 위에 대비되는 색으로
+fig, ax = plt.subplots(figsize=(10, 6))
+sns.stripplot(data=df, x="segment", y="revenue", color="#0072B2", size=4,
+              alpha=0.45, jitter=0.25, zorder=1, ax=ax)
+sns.boxplot(data=df, x="segment", y="revenue", fill=False, color="0.15",
+            linewidth=1.0, width=0.5, showfliers=False, zorder=3, ax=ax)
 plt.tight_layout(); plt.savefig("box.png", dpi=300, bbox_inches="tight")
 ```
 
@@ -381,9 +416,21 @@ def format_yaxis_pct(ax):
 
 - **Plotly를 기본으로 사용합니다.** 이해관계자는 호버와 줌으로 상호작용하며,
   정적 PNG는 비교적 무미건조하게 느껴집니다.
+- **축 조정 기능을 유지합니다.** 읽는 사람이 값 축을 확대·축소·이동하고 되돌릴
+  수 있어야 합니다. Plotly는 기본으로 이 기능이 켜져 있으니, 값 축에는
+  `fixedrange=True`를 주지 않습니다. 대신 범주 축에 주어 끌 때 값만 확대되게
+  하고, 더블클릭으로 되돌립니다. 직접 만든 HTML 차트에는 같은 기능을 따로
+  넣습니다(`multi-vari-chart.md`의 작성 기준). 정적 PNG는 축을 조정할 수 없으니,
+  범위를 의도해서 정하고 캡션에 밝힙니다.
 - **올바른 차트 선택:** 추세에는 선 차트, 비교에는 막대 차트, 상관관계에는 산점도,
-  분포에는 히스토그램, 그룹 간 분포 비교에는 박스 플롯/바이올린 플롯, 행렬 데이터에는
-  히트맵, 계층적 비율에는 트리맵을 사용합니다.
+  분포에는 히스토그램, 그룹 간 분포 비교에는 박스 플롯/바이올린 플롯, 인자 계층에서
+  변동이 어디 있는지에는 중첩 박스플롯(멀티바리), 행렬 데이터에는 히트맵, 계층적
+  비율에는 트리맵을 사용합니다.
+- **박스플롯에는 항상 점을 함께 그립니다:** 흩뿌린 점, ~5 px, 불투명도 ~0.45.
+  박스만으로는 n과 데이터 모양이 보이지 않습니다. 점을 먼저 그리고, 박스는 그 위에
+  대비되는 중립 잉크색으로 채우지 않고 그려 잘 읽히게 합니다. 수염 밖 점을
+  강조색으로 표시하려면 그리는 도구의 분위수 규칙으로 고릅니다
+  (`multi-vari-chart.md`의 표).
 - **모든 것에 레이블을 붙입니다:** 제목, 축 레이블, 단위, 데이터 출처. Plotly의
   호버 레이블은 그림 내 주석의 필요성을 줄여주지만 축 레이블을 대체하지는 않습니다.
 - **의도적으로 색상을 사용합니다:** 양에는 순차(blues / Viridis), 중간값을 중심으로
