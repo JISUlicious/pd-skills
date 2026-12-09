@@ -68,6 +68,7 @@ quality static output.
 | Descriptive stats, hypothesis tests, A/B tests | `statistical-analysis.md` |
 | Dtypes, PyArrow, memory, vectorization, CoW | `performance-optimization.md` |
 | Plotly (default), Matplotlib & Seaborn (static), dashboards | `visualization.md` |
+| Multi-vari chart — nested box plots across a factor hierarchy (JMP Variability Chart), stacked responses | `multi-vari-chart.md` |
 | Categorical, Styler, eval, nullable types, pipe | `advanced-pandas.md` |
 | VIF / multicollinearity / mixed-type binding / cluster-representative selection | `collinearity-diagnostics.md` |
 | Feature-importance escalation + diagnostics (skew, null) + leakage + reporting | `feature-importance.md` |
@@ -87,6 +88,7 @@ For **VIF / multicollinearity / choosing which correlated feature to keep**: rea
 For **data cleaning**: read `data-cleaning.md`, `indexing-selection.md`
 For **feature engineering**: read `data-transformation.md`, `time-series.md`
 For **statistical analysis**: read `statistical-analysis.md`, `visualization.md`
+For **comparing a response across nested factor levels (multi-vari chart / nested box plots)**: read `multi-vari-chart.md`, `visualization.md`
 For **feature importance / non-linear drivers**: read `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 For **RCA — change-point / SPC / anti-patterns / end-to-end workflow**: read `root-cause-analysis.md`
 For **RCA commonality (which sensors / factors shifted)**: read `root-cause-analysis.md`, `rca-commonality.md`

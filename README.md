@@ -56,7 +56,9 @@ importance (associational) and root-cause analysis (causal). Highlights:
   plus a combined audit) as CLI probes on pandas/numpy/scipy only, with a
   0 / 1 / 2 exit-code contract and `--json` output for agents and CI.
 - **Plotly default** — interactive HTML by default; matplotlib/seaborn as
-  fallback for static publication figures.
+  fallback for static publication figures. Includes a multi-vari chart
+  recipe (nested box plots across a factor hierarchy, JMP-matching
+  quantiles, variance components).
 - **pandas 3.0 compliant** — no `inplace=True`, CoW-safe, lowercase
   frequency aliases, dtype-aware nullable types.
 

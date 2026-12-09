@@ -16,7 +16,7 @@ notebooks, web apps — Plotly is the right call.
 
 ## Contents
 
-- Plotly — default recipes (line, bar, scatter, distribution, maps, annotations)
+- Plotly — default recipes (line, bar, scatter, distribution, nested box plots, maps, annotations)
 - Plotly dashboard (subplots)
 - Static figures — Matplotlib & Seaborn
 - Visualization best practices
@@ -118,9 +118,14 @@ fig = px.histogram(df, x="revenue", color="segment",
                    title="Revenue by Segment")
 fig.show()
 
-# Box plot by group
-fig = px.box(df, x="segment", y="revenue", color="segment",
-             points="outliers", title="Revenue Distribution by Segment")
+# Box plot by group — every point underneath, the box on top in a contrasting colour
+fig = px.strip(df, x="segment", y="revenue", title="Revenue Distribution by Segment")
+fig.update_traces(jitter=0.5, marker=dict(size=5, opacity=0.45, color="#0072B2"))
+box = px.box(df, x="segment", y="revenue").update_traces(
+    boxpoints="outliers", marker_opacity=0,               # whiskers stop at 1.5×IQR
+    line=dict(color="#262626", width=1.1), fillcolor="rgba(0,0,0,0)", hoveron="boxes")
+fig.add_traces(box.data)                                  # added last, so drawn on top
+fig.update_layout(boxmode="overlay")
 fig.show()
 
 # Violin plot — full distribution shape
@@ -129,6 +134,34 @@ fig = px.violin(df, x="region", y="revenue", color="region",
                 title="Revenue Distribution by Region")
 fig.show()
 ```
+
+### Nested Box Plots Across a Factor Hierarchy (Multi-Vari Chart)
+
+One response split by nested factors, one box per innermost cell, with the
+levels stacked as axis labels: a multi-vari chart, which JMP calls the
+Variability Chart. Use it to see *which level* of a hierarchy carries the
+variation, e.g. line › chamber › hours-since-PM range. Two levels fit on
+Plotly's `multicategory` axis:
+
+```python
+d = df.sort_values(["chamber", "pm_bin"])          # axis order = first appearance
+x = [d["chamber"], d["pm_bin"].astype(str)]
+fig = go.Figure([
+    go.Box(x=x, y=d["thickness"], boxpoints="all", jitter=0.5, pointpos=0,  # points, box hidden
+           line_width=0, fillcolor="rgba(0,0,0,0)",
+           marker=dict(size=5, opacity=0.45, color="#0072B2")),
+    go.Box(x=x, y=d["thickness"], boxpoints="outliers", marker_opacity=0,   # box on top
+           line=dict(color="#262626", width=1.1), fillcolor="rgba(0,0,0,0)"),
+])
+fig.update_layout(boxmode="overlay", showlegend=False)
+fig.update_xaxes(type="multicategory", fixedrange=True)   # a drag rescales y only
+fig.show()
+```
+
+For a third level, a second response stacked below, n labels, quantiles
+that match JMP, an accent colour for points beyond the whiskers, binning a
+continuous factor, and the tests that confirm what the chart suggests, read
+`multi-vari-chart.md`.
 
 ### Correlation Heatmap (replacement for sns.heatmap)
 
@@ -321,9 +354,12 @@ df["revenue"].plot(kind="hist", bins=50, density=True, alpha=0.5, ax=ax)
 df["revenue"].plot(kind="kde", ax=ax, color="red", linewidth=2)
 plt.tight_layout(); plt.savefig("dist.png", dpi=300, bbox_inches="tight")
 
-# Box plot by group
-df.boxplot(column="revenue", by="segment", figsize=(10, 6))
-plt.suptitle("")  # remove auto-added title
+# Box plot by group — every point underneath, the box on top in a contrasting colour
+fig, ax = plt.subplots(figsize=(10, 6))
+sns.stripplot(data=df, x="segment", y="revenue", color="#0072B2", size=4,
+              alpha=0.45, jitter=0.25, zorder=1, ax=ax)
+sns.boxplot(data=df, x="segment", y="revenue", fill=False, color="0.15",
+            linewidth=1.0, width=0.5, showfliers=False, zorder=3, ax=ax)
 plt.tight_layout(); plt.savefig("box.png", dpi=300, bbox_inches="tight")
 ```
 
@@ -381,10 +417,24 @@ def format_yaxis_pct(ax):
 
 - **Default to Plotly.** Stakeholders interact with hover and zoom; static
   PNGs feel inert by comparison.
+- **Keep axis scaling available.** The reader should be able to zoom and pan
+  a value axis and reset it. Plotly does this by default, so never set
+  `fixedrange=True` on a value axis. Set it on a categorical axis instead,
+  so a drag rescales only the values; double-click resets. A hand-built HTML
+  chart needs its own controls (contract in `multi-vari-chart.md`). A static
+  PNG can't be rescaled, so choose its range deliberately and say so in the
+  caption.
 - **Choose the right chart:** line for trends, bar for comparison, scatter
   for correlation, histogram for distribution, box/violin for distribution
-  comparison across groups, heatmap for matrix data, treemap for
-  hierarchical proportions.
+  comparison across groups, nested box plots (multi-vari) for where
+  variation sits in a factor hierarchy, heatmap for matrix data, treemap
+  for hierarchical proportions.
+- **Box plots always carry their points:** jittered, ~5 px, opacity ~0.45.
+  A box alone hides n and the shape of the data. Draw the points first and
+  the box on top in a contrasting neutral ink, unfilled, so it stays
+  readable. To highlight the points beyond the whiskers in an accent
+  colour, flag them with the drawing tool's quantile rule (table in
+  `multi-vari-chart.md`).
 - **Label everything:** title, axis labels, units, data source. Plotly
   hover labels reduce the need for in-figure annotations but don't replace
   axis labels.
