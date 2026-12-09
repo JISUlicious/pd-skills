@@ -262,8 +262,20 @@ Apply this priority order:
 | Context | Score by |
 |---|---|
 | Feature importance / driver analysis | `|ρ(target)|` on training fold (default) |
-| RCA / change-point / commonality | `|Δ at change point|` in σ-units of the pre-period |
+| RCA / change-point / commonality | `|Δ at change point|` in σ-units of the pre-period — plus the process-order rule below |
 | Pure EDA without a target | Variance after standardization |
+
+**RCA: process order goes first.** In RCA the largest `|Δ|` usually
+belongs to a downstream sensor that amplifies the shift, not to its
+driver. Worse, when several downstream sensors are each a linear echo of
+one upstream variable, Priority 1 reads that variable as their sum and
+drops it. So when a process order is known (`process_order`, step index
+per column, lower = earlier), a rule runs **before Priority 1**: a member
+*moved* if its `|Δ|` is at least half the cluster's largest, and only the
+movers at the earliest step stay in play. Priorities 1–6 then choose among
+them. A mover with no known step makes the cluster ambiguous. Without any
+process order, the pick is only a stand-in: report the cluster as a group
+(`rca-commonality.md`).
 
 ```python
 import numpy as np
@@ -308,15 +320,37 @@ def select_cluster_representative(
     X, y, cluster_cols, *,
     fold_mask=None,
     score_fn=None,
+    process_order=None,
 ):
     """Returns (keep_list, drop_list, reason).
 
     score_fn(X_fold, y_fold, col) → float — higher is better.
     Default: |ρ(target)| via Spearman; falls back to variance if y is None.
+    process_order: {col: step}, lower = earlier. RCA only — see above.
     """
     Xf = X.loc[fold_mask] if fold_mask is not None else X
     yf = (y.loc[fold_mask] if (y is not None and fold_mask is not None)
           else (y if y is not None else None))
+
+    # RCA: keep only the movers at the earliest process step, then recurse.
+    if process_order is not None:
+        if score_fn is None:
+            raise ValueError("process_order needs the RCA score_fn (shift_score)")
+        s = pd.Series({c: score_fn(Xf, yf, c) for c in cluster_cols})
+        movers = s[s >= 0.5 * s.max()].index.tolist()
+        unknown = [c for c in movers if c not in process_order]
+        if unknown:
+            return None, None, f"AMBIGUOUS — no process step for {unknown}"
+        first = min(process_order[c] for c in movers)
+        lead = [c for c in movers if process_order[c] == first]
+        if len(lead) == 1:
+            keep, why = lead, f"most upstream mover (step {first})"
+        else:
+            keep, _, why = select_cluster_representative(
+                X, y, lead, fold_mask=fold_mask, score_fn=score_fn)
+            if keep is None:
+                return None, None, why
+        return keep, [c for c in cluster_cols if c not in keep], why
 
     # Priority 1: aggregate-vs-components
     agg = find_aggregate(Xf, cluster_cols)

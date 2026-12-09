@@ -256,8 +256,20 @@ VIF가 다중공선 클러스터를 표시하고 후속 방법론이 이를 허�
 | 컨텍스트 | 점수 기준 |
 |---|---|
 | 피처 중요도 / 드라이버 분석 | 훈련 폴드에서의 `|ρ(target)|` (기본값) |
-| RCA / 변경 시점 / 공통성 | 사전 기간의 σ 단위에서의 `|Δ at change point|` |
+| RCA / 변경 시점 / 공통성 | 사전 기간의 σ 단위에서의 `|Δ at change point|` — 아래 공정 순서 규칙과 함께 |
 | 타겟 없는 순수 EDA | 표준화 후의 분산 |
+
+**RCA에서는 공정 순서가 먼저입니다.** RCA에서 `|Δ|`가 가장 큰 멤버는
+대개 원인이 아니라 이동을 증폭하는 하류 센서입니다. 더 나쁜 경우도
+있습니다. 여러 하류 센서가 각각 상류 변수 하나를 선형으로 따라가면,
+우선순위 1은 그 상류 변수를 하류 센서들의 합으로 읽고 버립니다. 그래서
+공정 순서(`process_order`, 열마다 공정 단계 번호, 작을수록 앞)를 알면
+**우선순위 1보다 먼저** 규칙 하나를 적용합니다. 클러스터 최대 `|Δ|`의
+절반 이상 이동한 멤버를 *움직인* 멤버로 보고, 그중 가장 앞 단계의
+멤버만 남깁니다. 우선순위 1–6은 그 안에서 고릅니다. 움직인 멤버 중
+공정 단계를 모르는 것이 있으면 클러스터는 모호로 처리합니다. 공정
+순서가 아예 없으면 선택된 멤버는 대리값일 뿐이니 클러스터를 묶음으로
+보고하세요(`rca-commonality.md`).
 
 ```python
 import numpy as np
@@ -302,15 +314,37 @@ def select_cluster_representative(
     X, y, cluster_cols, *,
     fold_mask=None,
     score_fn=None,
+    process_order=None,
 ):
     """Returns (keep_list, drop_list, reason).
 
     score_fn(X_fold, y_fold, col) → float — higher is better.
     Default: |ρ(target)| via Spearman; falls back to variance if y is None.
+    process_order: {col: step}, lower = earlier. RCA only — see above.
     """
     Xf = X.loc[fold_mask] if fold_mask is not None else X
     yf = (y.loc[fold_mask] if (y is not None and fold_mask is not None)
           else (y if y is not None else None))
+
+    # RCA: keep only the movers at the earliest process step, then recurse.
+    if process_order is not None:
+        if score_fn is None:
+            raise ValueError("process_order needs the RCA score_fn (shift_score)")
+        s = pd.Series({c: score_fn(Xf, yf, c) for c in cluster_cols})
+        movers = s[s >= 0.5 * s.max()].index.tolist()
+        unknown = [c for c in movers if c not in process_order]
+        if unknown:
+            return None, None, f"AMBIGUOUS — no process step for {unknown}"
+        first = min(process_order[c] for c in movers)
+        lead = [c for c in movers if process_order[c] == first]
+        if len(lead) == 1:
+            keep, why = lead, f"most upstream mover (step {first})"
+        else:
+            keep, _, why = select_cluster_representative(
+                X, y, lead, fold_mask=fold_mask, score_fn=score_fn)
+            if keep is None:
+                return None, None, why
+        return keep, [c for c in cluster_cols if c not in keep], why
 
     # Priority 1: aggregate-vs-components
     agg = find_aggregate(Xf, cluster_cols)

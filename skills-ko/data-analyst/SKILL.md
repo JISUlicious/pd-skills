@@ -72,7 +72,7 @@ print(f"pandas {pd.__version__}, numpy {np.__version__}")
 | XGBoost 레시피 + SHAP / 순열 / gain + 메서드 간 점검 + 상호작용 | `importance-methods.md` |
 | RCA 프레임워크 + 변화점(PELT/CUSUM) + SPC(Shewhart/EWMA/Cp/Cpk) + 의사결정 치트시트 + 안티패턴 | `root-cause-analysis.md` |
 | RCA 공통성 — Fisher / BH-FDR / 클러스터 축소 / 빈발 항목집합 | `rca-commonality.md` |
-| RCA 인과 추론 — DAG / DiD / 성향 / dowhy / DOE / ANOVA | `rca-causal-analysis.md` |
+| RCA 인과 추론 — DAG / 상류 추적 (매개 vs 대리) / DiD / 성향 / dowhy / DOE / ANOVA | `rca-causal-analysis.md` |
 | RCA 정성적 — 파레토(80/20), 어골도(6M), 5-Why + 반증 | `rca-qualitative.md` |
 | RCA D5 검증 — 수정이 작동했는가 (검정력 / pre-post / 규칙 안정성) | `rca-d5-verification.md` |
 | RCA 웨이퍼 맵 / 공간적 결함 패턴 (KDE, Ripley의 K, 분류) | `rca-wafer-spatial.md` |
@@ -88,7 +88,7 @@ print(f"pandas {pd.__version__}, numpy {np.__version__}")
 **피처 중요도 / 비선형 드라이버**: `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 **RCA — 변화점 / SPC / 안티패턴 / 종단 간 워크플로**: `root-cause-analysis.md`
 **RCA 공통성 (어떤 센서 / 요인이 이동했는가)**: `root-cause-analysis.md`, `rca-commonality.md`
-**RCA 인과 분석 또는 DOE**: `rca-causal-analysis.md`
+**RCA 인과 분석, 인자의 상류 원인 추적, 또는 DOE**: `rca-causal-analysis.md`
 **RCA 정성적 (파레토 / 어골도 / 5-Why)**: `rca-qualitative.md`
 **RCA D5 검증 (수정이 작동했는가)**: `rca-d5-verification.md`
 **RCA 웨이퍼 맵 / 공간적 결함 패턴**: `rca-wafer-spatial.md`
@@ -149,7 +149,9 @@ python scripts/collinearity_probe.py <데이터> --target <칼럼> # 개별 실�
 
 VIF가 심각하고 후속 메서드가 이를 견딜 수 없을 때, `select_cluster_representative()`
 (우선순위: 집계 → 요약 이름 → 컨텍스트별 점수 → 완전성 → 분산 →
-모호 플래그)로 어떤 피처를 유지할지 선택합니다. `collinearity-diagnostics.md` 참조.
+모호 플래그)로 어떤 피처를 유지할지 선택합니다. RCA에서는 공정 순서를
+먼저 적용해 움직인 멤버 중 가장 상류의 것을 남깁니다.
+`collinearity-diagnostics.md` 참조.
 
 ### 2. 결측 처리 감사 (dtype 인식)
 

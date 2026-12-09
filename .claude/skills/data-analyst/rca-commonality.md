@@ -25,7 +25,7 @@ your commonality table reports 8 members of one physical cluster as 8
 separate findings** — useless for an engineer reading the report.
 
 Use the framework in `collinearity-diagnostics.md` (the 5-priority
-`select_cluster_representative()` helper), with one critical override:
+`select_cluster_representative()` helper), with two RCA overrides:
 
 > **Priority 3 override for RCA:** rank cluster members by **|shift
 > magnitude at the change point|** in σ-units of the pre-period —
@@ -33,6 +33,16 @@ Use the framework in `collinearity-diagnostics.md` (the 5-priority
 > overall and the sensor that moved most when the excursion happened
 > are often different. SECOM verified this empirically: SHAP top-10
 > and CPD-commonality top-10 overlapped by 1 of 10.
+
+> **Process-order override:** `|Δ|` decides which members *moved*;
+> process order decides which one to *keep*. The member with the
+> largest `|Δ|` is often a downstream sensor that amplifies the shift,
+> and keeping it drops the driver you are looking for. Pass
+> `process_order` (step index per column from the routing / MES, lower
+> = earlier) and the helper keeps the most upstream mover. With no
+> process order, the kept member is only a computational stand-in:
+> report the **cluster**, never the stand-in, as the finding, and trace
+> it upstream (`rca-causal-analysis.md` § Tracing upstream).
 
 ```python
 def shift_score(pre_df, post_df, col):
@@ -43,25 +53,32 @@ def shift_score(pre_df, post_df, col):
         return 0.0
     return abs(post.mean() - pre.mean()) / pre.std()
 
-# Per cluster — pre_df / post_df defined by the change-point window
+# Per cluster — pre_df / post_df defined by the change-point window.
+# process_order: {column: step index, lower = earlier}; None when unknown.
 for cluster in find_clusters(X[sensor_cols], rho_threshold=0.85):
     keep, drop, reason = select_cluster_representative(
         X, y=None, cluster_cols=cluster,
         score_fn=lambda Xf, _y, c: shift_score(pre_df, post_df, c),
+        process_order=process_order,
     )
     if keep is None:
-        print(f"⚠ AMBIGUOUS cluster — flag for engineer review: {cluster}")
+        print(f"⚠ AMBIGUOUS cluster — flag for engineer review: {cluster} ({reason})")
         continue
     print(f"cluster {cluster} → represented by {keep} ({reason})")
     sensor_cols = [c for c in sensor_cols if c not in drop]
 ```
 
+The probe does the same from the command line:
+`python scripts/cluster_representative.py lots.csv --context rca --time-col date --change-at 2008-08-21 --order process_order.csv`.
+Without `--order` it exits 1, because its picks are stand-ins.
+
 Report cluster-level findings in the RCA narrative:
 
 > "**Cluster of 8 chamber-state sensors** (s406, s540, s268, s405, s539,
-> s267, s058, s007) shifted at the change point. Cluster represented by
-> `s406` (Δ = +5.15, normalized +4.5σ). Treat as a single physical
-> phenomenon when investigating root cause."
+> s267, s058, s007) shifted at the change point. Largest shift at `s406`
+> (Δ = +5.15, normalized +4.5σ). SECOM sensors are anonymized, so there
+> is no process order: `s406` is a stand-in, not a root-cause claim.
+> Treat the cluster as a single physical phenomenon and trace it upstream."
 
 — *not* "8 individual sensors shifted," which dilutes the engineer's
 attention across redundant measurements of the same physical event.
