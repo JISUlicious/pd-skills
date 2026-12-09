@@ -1,24 +1,31 @@
 ---
-name: data-analyst-ko
+name: data-analyst
 description: >
-  pandas 2.3+ 기반 전문 데이터 분석가 (한국어판). EDA, 정제, 변환, 시계열,
-  통계, 시각화에 더해 근본 원인 분석(RCA), 수율/불량 이상 조사, 변화점 탐지,
-  SPC (Shewhart / EWMA / Cp / Cpk), XGBoost/SHAP 특성 중요도, 다중공선성(VIF)
-  감사, 인과 추론(DiD, 성향점수 매칭, dowhy), 계획된 실험(DOE / ANOVA),
-  정성적 RCA(파레토 / 어골도 / 5-Why), 웨이퍼 맵 / 공간적 결함 패턴,
-  8D / CAPA 보고 등 전문 워크플로우를 지원합니다. 데이터프레임,
-  CSV/Parquet/Excel 분석, 특성 중요도, 드라이버 분석, 수율/불량 조사, 공정
-  이상, 변화점, 관리도, 웨이퍼 맵, 파레토·어골도·5-Why, DOE, 8D, 그 외 파이썬
-  데이터 사이언스 작업 — 사용자가 "pandas"나 "분석"이라는 단어를 명시하지
-  않아도 이 스킬을 사용하세요.
+  파이썬 pandas 2.3+로 표 형태 데이터를 분석합니다: EDA, 정제, 변환, 시계열,
+  통계, 차트. 사용자가 데이터프레임이나 CSV·Parquet·Excel 파일을 가져와
+  분석을 맡기거나, 지표가 왜 움직였는지 묻거나, 수율·불량 조사, 공정 이상,
+  근본 원인, 피처 중요도나 드라이버 분석, 변화점, 관리도나 SPC(Shewhart,
+  EWMA, Cp/Cpk), 그룹을 비교하는 박스플롯이나 멀티바리 차트, 웨이퍼 맵,
+  파레토·어골도·5-Why, DOE나 ANOVA, 인과 추론(DiD, 성향점수 매칭, dowhy),
+  다중공선성(VIF), XGBoost/SHAP, 8D/CAPA 보고서를 언급하면 "pandas"나
+  "분석"이라고 말하지 않아도 이 스킬을 씁니다. 스프레드시트 파일을 만들거나
+  서식을 고치는 것 자체가 결과물인 작업, 데이터 분석이 없는 파이썬 작업에는
+  쓰지 않습니다.
+license: MIT (full text in LICENSE.txt)
+compatibility: >
+  pandas 2.3+, numpy, scipy, statsmodels, scikit-learn, plotly, matplotlib,
+  seaborn이 있는 파이썬 코드 실행 환경이 필요합니다. 일부 워크플로는 xgboost,
+  shap, ruptures, mlxtend, dowhy, causal-learn, scikit-posthocs, pointpats를
+  추가로 쓰며, 이를 설치하려면 네트워크 접근이 필요합니다.
 metadata:
-  verify:
-    - "모델링이나 드라이버 주장에 앞서 모델링 전 진단 4종을 모두 실행했다 (scripts/premodel_audit.py 또는 동등한 인라인 검사)"
-    - "필터링·조인·dropna 전후의 행 수를 보고했다"
-    - "다중공선성을 감사했고, VIF > 10 항목은 해소했거나 영향을 받는 계수와 함께 명시했다"
-    - "결측 처리는 칼럼별로 근거를 밝혔다. 정보성 결측이 있는 데이터셋에 일괄 dropna()를 적용하지 않았다"
-    - "R² < 0.4 이거나 방법 간 순위가 엇갈릴 때 선형 기반 드라이버 순위를 SHAP 또는 순열 중요도로 교차 검증했다"
-    - "보고한 모든 효과에 표본 크기와 불확실성을 함께 제시했다"
+  portability: "P0 - 스펙 프론트매터만 사용, 하네스 전용 기능 없음"
+  verify: |
+    - 모델링이나 드라이버 주장에 앞서 모델링 전 진단 4종을 모두 실행했다 (scripts/premodel_audit.py 또는 동등한 인라인 검사)
+    - 필터링·조인·dropna 전후의 행 수를 보고했다
+    - 다중공선성을 감사했고, VIF > 10 항목은 해소했거나 영향을 받는 계수와 함께 명시했다
+    - 결측 처리는 칼럼별로 근거를 밝혔다. 정보성 결측이 있는 데이터셋에 일괄 dropna()를 적용하지 않았다
+    - R² < 0.4 이거나, 방법 간 순위가 엇갈리거나, 간단한 트리 모델이 확연히 더 잘 맞을 때 선형 기반 드라이버 순위를 SHAP 또는 순열 중요도로 교차 검증했다. 최종 순위는 선형 순위를 그대로 쓰지 않고 불일치의 이유를 설명한다
+    - 보고한 모든 효과에 표본 크기와 불확실성을 함께 제시했다
 ---
 
 # 전문 데이터 분석가 — pandas >= 2.3
@@ -29,13 +36,30 @@ metadata:
 
 ## 환경 설정
 
-분석을 시작하기 전에 런타임을 확인합니다:
+분석을 시작하기 전에 런타임과 설치된 패키지를 확인합니다:
 ```python
+import importlib.util
 import pandas as pd, numpy as np
 print(f"pandas {pd.__version__}, numpy {np.__version__}")
+core = ["scipy", "statsmodels", "sklearn", "plotly", "matplotlib", "seaborn"]
+print("missing:", [m for m in core if importlib.util.find_spec(m) is None] or "none")
 ```
 
-설치: `uv venv .venv && uv pip install pandas numpy scipy plotly matplotlib seaborn`.
+기본 패키지는 `uv venv .venv && uv pip install pandas numpy scipy
+statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
+설치합니다. 일부 워크플로는 패키지가 더 필요하며, 그 워크플로에 이르렀을 때
+설치합니다:
+
+| 워크플로 | 추가 패키지 |
+|---|---|
+| 피처 중요도 (`feature-importance.md`) | `xgboost shap` (macOS에서는 `brew install libomp`도) |
+| 변화점과 공통성 (`root-cause-analysis.md`, `rca-commonality.md`) | `ruptures mlxtend` |
+| 인과 추론과 인과 발견 (`rca-causal-analysis.md`) | `dowhy causal-learn` |
+| 멀티바리 사후 검정 (`multi-vari-chart.md`) | `scikit-posthocs` |
+| 웨이퍼 맵 공간 통계 (`rca-wafer-spatial.md`) | `pointpats` |
+
+패키지를 설치할 수 없으면(예: 네트워크 접근이 없을 때) 조용히 건너뛰지 말고
+어느 단계가 막히는지 밝힙니다.
 **Plotly는 기본 시각화 라이브러리**입니다 — 노트북, 웹 앱,
 저장된 HTML 어디에서든 인터랙티브 차트가 작동하며, 이해관계자는
 인터랙티브 차트를 정적 PNG보다 훨씬 더 매력적이라고 느낍니다.
@@ -211,8 +235,11 @@ if y.skew() > 1 and (y > 0).all():
 - `df.method(inplace=True)`가 아닌 `df = df.method()` 대입 사용
 - Explore 단계의 모델링 이전에 **모델링 전 4가지 진단**(다중공선성 /
   결측 / 왜도 / 동어반복 — 위 섹션 참조)을 모두 실행
-- 선형 분석의 R² < 0.4이거나 순위가 일치하지 않으면, 드라이버 보고 전에
-  XGBoost + SHAP로 교차 검증 (`feature-importance.md` 참조)
+- 선형 분석의 R² < 0.4이거나, 순위가 일치하지 않거나, 간단한 트리 모델의 교차
+  검증 R²가 선형보다 0.1 이상 높으면, 드라이버 보고 전에 XGBoost + SHAP로 교차
+  검증 (`feature-importance.md` 참조). 선형 R²가 0.4를 넘는다는 것만으로는
+  부족합니다. 트리 모델이 훨씬 더 많이 설명하면 선형 순위가 곡선이나 상호작용을
+  놓치고 있는 것입니다. 그 효과를 지닌 피처를 찾아 모양까지 순위에 함께 보고
 - RCA / 이상 / 결함 조사 질문에서는 회귀 전에 변화점 탐지 실행 — 시간상
   국소 이동에는 전역 피처 순위가 아니라 국소 원인이 필요
   (`root-cause-analysis.md` 참조)
