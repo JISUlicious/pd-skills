@@ -1,8 +1,8 @@
 # Multi-Vari Chart — Nested Box Plots Across a Factor Hierarchy
 
 One response, split by a hierarchy of categorical factors (outer → inner),
-one box per innermost cell, with the factor levels written as stacked
-labels. Quality engineering calls this a **multi-vari chart** (Minitab:
+one box per leaf (the innermost combination of factor levels), with the
+levels written as stacked labels. Quality engineering calls this a **multi-vari chart** (Minitab:
 *Stat > Quality Tools > Multi-Vari Chart*). JMP's version is the
 **Variability Chart**, with box plots turned on through *Show Box Plots*. In
 general statistics it is a **nested** or **grouped box plot**. Its job is to
@@ -17,13 +17,13 @@ the confirmation steps at the end decide whether it is real.
 
 - When to use it
 - Drawing rules — points always
-- Prepare the table (unit, joins, nested vs. crossed, binning, cell counts)
-- Cell statistics — the numbers you report
+- Prepare the table (unit, joins, nested vs. crossed, binning, leaf counts)
+- Leaf statistics — the numbers you report
 - Plotly — default recipe
 - Static — seaborn
 - Stacked-header HTML — when the layout itself matters
 - Stacking a second response
-- Confirm what the chart suggests (variance components, nested models, cell comparisons, time order)
+- Confirm what the chart suggests (variance components, nested models, leaf comparisons, time order)
 - Pitfalls
 - Tool mapping — JMP and Python
 
@@ -34,7 +34,7 @@ the confirmation steps at the end decide whether it is real.
 | 2–4 categorical factors (one may be a binned continuous one) and the question is *where* the variation lives | Multi-vari chart |
 | Dozens of candidate factors and no idea which matter | Screen first (`rca-commonality.md`, or the Kruskal-Wallis screen in `statistical-analysis.md`), then draw the survivors |
 | Response vs. one continuous condition, with no grouping question | Scatter with a trend line (`visualization.md`) |
-| More than ~40 leaf cells | Merge or drop a level, or split the outermost factor into separate figures |
+| More than ~40 leaves | Merge or drop a level, or split the outermost factor into separate figures |
 | The shift could be a time effect | Plot it over time first: a multi-vari chart hides time order |
 
 Every different split you look at is another comparison. Fix the hierarchy
@@ -132,7 +132,7 @@ Moving an edge until a difference appears is a hidden multiple comparison.
 The continuous-factor test under *Confirm* has no edges, so use it to check
 any binned pattern.
 
-### 5. Count every leaf cell, including empty ones
+### 5. Count every leaf, including empty ones
 
 ```python
 responses = ["thickness", "uniformity"]
@@ -140,20 +140,20 @@ factors = ["line", "chamber", "pm_bin"]
 used = df.dropna(subset=responses)         # same rows in every stacked panel
 print(f"rows with every response: {len(used)} of {len(df)}")
 
-cells = used.groupby(factors, observed=True).size().rename("n")
+counts = used.groupby(factors, observed=True).size().rename("n")
 pairs = used[["line", "chamber"]].drop_duplicates()      # nesting-aware grid
 bins = pd.DataFrame({"pm_bin": pd.Categorical(labels, categories=labels, ordered=True)})
 grid = (pairs.merge(bins, how="cross")
-             .merge(cells.reset_index(), on=factors, how="left")
+             .merge(counts.reset_index(), on=factors, how="left")
              .fillna({"n": 0}))
 print(grid.query("n < 5"))                 # draw these as points only, or merge bins
 ```
 
 Don't build the grid with `groupby(..., observed=False)` across nested
 factors. It crosses every line with every chamber and reports impossible
-cells (L1 × C21) as empty.
+leaves (L1 × C21) as empty.
 
-## Cell statistics — the numbers you report
+## Leaf statistics — the numbers you report
 
 JMP places quantiles at position (n+1)p, which is Hyndman–Fan type 6. NumPy's
 `method="weibull"` uses the same rule. That match is inferred from the
@@ -341,7 +341,7 @@ In those cases generate a self-contained HTML page for the task (house style
 in `rca-reporting.md` § 7b) and don't bundle a template. The layout contract:
 
 - **Header.** One row per factor above the plot, outermost first, with the
-  factor name in a left label column. Each header cell spans its children
+  factor name in a left label column. Each header label spans its children
   exactly, and leaf width = plot width ÷ number of leaves. The leaf row
   shows the bin range (`≤ 200`, `200–400`, `> 400`), not just "range 1".
 - **Points, then boxes.** Draw every raw point first, jittered across the
@@ -370,7 +370,7 @@ in `rca-reporting.md` § 7b) and don't bundle a template. The layout contract:
   last valid chart on error, and restate the closed side in a line above
   the chart. Editable edges show *sensitivity*; the report still quotes the
   edges fixed before looking.
-- **Interaction.** A tooltip on hover and on tap showing the cell path, n,
+- **Interaction.** A tooltip on hover and on tap showing the leaf path, n,
   median, mean and Q1–Q3. Add a collapsible table of every leaf as the
   table view.
 - **Narrow screens.** Below ~560 px, shorten leaf labels to "1·2·3" and move
@@ -387,12 +387,12 @@ in `rca-reporting.md` § 7b) and don't bundle a template. The layout contract:
 - **Colour.** The y-axis title names each response, so every panel can
   share one base colour. That keeps the accent free for points beyond the
   whiskers.
-- **What stacking shows** is whether the responses fail in the same cells.
-  The same cell suggests a shared mechanism to check. Different cells
+- **What stacking shows** is whether the responses fail in the same leaves.
+  The same leaf suggests a shared mechanism to check. Different leaves
   suggest separate problems. If the responses are strongly correlated
   (check Spearman ρ first), a shift in both is one finding, not two.
 - **Comparisons multiply.** Each response multiplies the comparisons, so
-  apply BH-FDR across responses × cells (`rca-commonality.md`).
+  apply BH-FDR across responses × leaves (`rca-commonality.md`).
 
 ## Confirm what the chart suggests
 
@@ -404,7 +404,7 @@ import statsmodels.formula.api as smf
 # Outer factor with few levels (< ~5): fixed. Inner factor (unique IDs): random.
 m = smf.mixedlm("thickness ~ C(line)", used, groups=used["chamber"]).fit(reml=True)
 vc = pd.Series({"chamber within line": float(m.cov_re.iloc[0, 0]),
-                "within cell": float(m.scale)})
+                "within leaf": float(m.scale)})
 print((100 * vc / vc.sum()).round(1))
 print(m.summary().tables[1])   # line effect, judged against chamber-to-chamber spread
 
@@ -415,7 +415,7 @@ m2 = smf.mixedlm("thickness ~ 1", used, groups=used["line"], re_formula="1",
 ```
 
 Judge the outer factor against the variation *between inner units*, not
-against the within-cell residual. Testing it against the residual is
+against the within-leaf residual. Testing it against the residual is
 pseudo-replication: lots are not independent replicates of a line, chambers
 are. Take simulated data with two chambers per line: an ordinary ANOVA put
 the line effect at p < 0.001, while the mixed model gave p ≈ 0.3. Two
@@ -450,7 +450,7 @@ print(table.round(4))
 - These F tests are fine for within-line effects. For the line effect
   itself, use the mixed model above.
 
-### Leaf-cell comparisons
+### Leaf comparisons
 
 ```python
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
@@ -461,7 +461,7 @@ res = pd.DataFrame(tk.summary().data[1:], columns=tk.summary().data[0])
 print(res[res["reject"]].sort_values("p-adj").head(10).to_string(index=False))
 ```
 
-- **Which test.** Tukey HSD assumes roughly normal cells with similar
+- **Which test.** Tukey HSD assumes roughly normal leaves with similar
   spread. For skewed or clipped responses, use Steel-Dwass instead
   (`scikit_posthocs.posthoc_dscf`).
 - **More splits.** If you looked at several responses or splits, apply
@@ -469,16 +469,16 @@ print(res[res["reject"]].sort_values("p-adj").head(10).to_string(index=False))
 
 ### Time order
 
-A cell difference can be a period difference, such as a chamber that ran
+A leaf difference can be a period difference, such as a chamber that ran
 mostly in one month. Plot the response over time, coloured by the suspect
-cell, before you call it a factor effect:
+leaf, before you call it a factor effect:
 
 ```python
 import plotly.express as px
 
 suspect = (used["chamber"] == "C22") & (used["pm_bin"] == ">400h")
-px.scatter(used.assign(cell=np.where(suspect, "C22 > 400h", "other")),
-           x="date", y="thickness", color="cell", opacity=0.6).show()
+px.scatter(used.assign(group=np.where(suspect, "C22 > 400h", "other")),
+           x="date", y="thickness", color="group", opacity=0.6).show()
 ```
 
 Then confirm on held-out lots or with a designed experiment before acting
@@ -493,12 +493,12 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Duplicate units | Inflated n, narrow boxes | Dedupe on the unit key; report rows in vs. out |
 | Box drawn without its points | n, gaps, clusters and a second mode disappear | Draw every point (Drawing rules) |
 | Points drawn over a box of the same colour | The box and median vanish into dense points | Points first, then the box on top in a contrasting ink with a halo |
-| Value axis fixed in an interactive chart | A dense cell or the tails can't be read without redrawing | Keep the value axis zoomable; fix only the categorical axis |
+| Value axis fixed in an interactive chart | A dense leaf or the tails can't be read without redrawing | Keep the value axis zoomable; fix only the categorical axis |
 | Accent flagged with a different quantile rule from the box | Highlighted points sit inside a whisker | Flag with the drawing tool's rule (Drawing rules table) |
 | One extreme value sets the axis | Every other box is flattened | Robust y range; pin off-scale points at the edge |
-| Tiny cells | A box from 3 points looks as solid as one from 300 | n under every box; points only below 5 |
-| Outer effect tested against within-cell residual | Pseudo-replication, p far too small | Mixed model with the inner factor random |
-| `observed=False` across nested factors | Impossible cells reported as empty | Nesting-aware grid (step 5) |
+| Tiny leaves | A box from 3 points looks as solid as one from 300 | n under every box; points only below 5 |
+| Outer effect tested against within-leaf residual | Pseudo-replication, p far too small | Mixed model with the inner factor random |
+| `observed=False` across nested factors | Impossible leaves reported as empty | Nesting-aware grid (step 5) |
 | Two responses on twin y-axes | The scale choice manufactures agreement | One panel per response |
 | More than ~40 leaves | Nothing is readable | Screen first; merge levels; split the outer factor |
 | Default quantile rule | Q1/Q3 differ from JMP at small n | `method="weibull"` table |

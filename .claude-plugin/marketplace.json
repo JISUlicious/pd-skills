@@ -8,8 +8,7 @@
       "name": "pd-skills",
       "source": ".",
       "skills": [
-        "./.claude/skills/data-analyst",
-        "./.claude/skills/data-analyst-ko"
+        "./.claude/skills/data-analyst"
       ]
     }
   ]

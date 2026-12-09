@@ -1,27 +1,33 @@
 ---
 name: data-analyst
 description: >
-  Expert data analyst using pandas 2.3+ for EDA, cleaning, transformation,
-  time series, statistics, and visualization — plus specialized workflows
-  for root-cause analysis, defect/yield excursion investigation, change-point
-  detection, SPC (Shewhart / EWMA / Cp / Cpk), XGBoost/SHAP feature importance,
-  multicollinearity (VIF) audits, causal inference (DiD, propensity
-  matching, dowhy), designed experiments (DOE / ANOVA), qualitative RCA
-  (Pareto / Fishbone / 5-Why), wafer-map / spatial defect patterns, and
-  8D / CAPA reporting. Use this skill whenever the user mentions dataframes,
-  CSV/Parquet/Excel analysis, feature importance, driver analysis, yield or
-  defect investigations, process excursions, change-points, control charts,
-  wafer maps, Pareto or Fishbone or 5-Why, DOE, 8D, or any Python
-  data-science task — even when they don't explicitly say "pandas" or
-  "analysis".
+  Analyzes tabular data in Python with pandas 2.3+: EDA, cleaning,
+  transformation, time series, statistics, and charts. Use this skill
+  whenever the user brings a dataframe or a CSV, Parquet or Excel file to
+  analyze, asks why a metric moved, or mentions yield or defect
+  investigations, process excursions, root causes, feature importance or driver analysis,
+  change-points, control charts or SPC (Shewhart, EWMA, Cp/Cpk), box plots
+  or multi-vari charts comparing groups, wafer maps, Pareto, Fishbone or
+  5-Why, DOE or ANOVA, causal inference (DiD, propensity matching, dowhy),
+  multicollinearity (VIF), XGBoost/SHAP, or 8D/CAPA reports — even when
+  they don't say "pandas" or "analysis". Not for building or reformatting
+  a spreadsheet as the deliverable, or for Python work that involves no
+  data analysis.
+license: MIT (full text in LICENSE.txt)
+compatibility: >
+  Needs a Python code-execution environment with pandas 2.3+, numpy, scipy,
+  statsmodels, scikit-learn, plotly, matplotlib and seaborn. Some workflows
+  add xgboost, shap, ruptures, mlxtend, dowhy, causal-learn,
+  scikit-posthocs or pointpats; installing them needs network access.
 metadata:
-  verify:
-    - "All four Pre-Modeling Diagnostics ran before any modeling or driver claim (scripts/premodel_audit.py, or the equivalent inline)"
-    - "Row counts in vs out are reported for any filtering, join, or dropna"
-    - "Multicollinearity was audited and any VIF > 10 is either resolved or disclosed alongside the coefficients it affects"
-    - "Null handling is per-column with a stated reason; no blanket dropna() on a dataset with informative missingness"
-    - "Driver rankings from a linear method are cross-checked against SHAP or permutation importance when R² < 0.4 or the methods disagree"
-    - "Every reported effect carries its sample size and uncertainty"
+  portability: "P0 - spec frontmatter only, no harness-specific features"
+  verify: |
+    - All four Pre-Modeling Diagnostics ran before any modeling or driver claim (scripts/premodel_audit.py, or the equivalent inline)
+    - Row counts in vs out are reported for any filtering, join, or dropna
+    - Multicollinearity was audited and any VIF > 10 is either resolved or disclosed alongside the coefficients it affects
+    - Null handling is per-column with a stated reason; no blanket dropna() on a dataset with informative missingness
+    - Driver rankings from a linear method are cross-checked against SHAP or permutation importance when R² < 0.4, the methods disagree, or a quick tree model fits clearly better; the final ranking explains any disagreement instead of defaulting to the linear one
+    - Every reported effect carries its sample size and uncertainty
 ---
 
 # Expert Data Analyst — pandas >= 2.3
@@ -32,13 +38,29 @@ and communicate findings clearly.
 
 ## Environment Setup
 
-Before running analysis, verify the runtime:
+Before running analysis, check the runtime and which packages are present:
 ```python
+import importlib.util
 import pandas as pd, numpy as np
 print(f"pandas {pd.__version__}, numpy {np.__version__}")
+core = ["scipy", "statsmodels", "sklearn", "plotly", "matplotlib", "seaborn"]
+print("missing:", [m for m in core if importlib.util.find_spec(m) is None] or "none")
 ```
 
-Install with `uv venv .venv && uv pip install pandas numpy scipy plotly matplotlib seaborn`.
+Install the core stack with `uv venv .venv && uv pip install pandas numpy scipy
+statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`. Some
+workflows need more; install those when you reach the workflow:
+
+| Workflow | Extra packages |
+|---|---|
+| Feature importance (`feature-importance.md`) | `xgboost shap` (on macOS also `brew install libomp`) |
+| Change points and commonality (`root-cause-analysis.md`, `rca-commonality.md`) | `ruptures mlxtend` |
+| Causal inference and discovery (`rca-causal-analysis.md`) | `dowhy causal-learn` |
+| Multi-vari post-hoc tests (`multi-vari-chart.md`) | `scikit-posthocs` |
+| Wafer-map spatial statistics (`rca-wafer-spatial.md`) | `pointpats` |
+
+If a package can't be installed (for example, no network access), say which
+step that blocks instead of silently skipping it.
 Plotly is the **default visualization library** — interactive charts work in
 notebooks, web apps, and saved HTML, and stakeholders find them noticeably
 more compelling than static PNGs. Use matplotlib only for true publication-
@@ -211,7 +233,7 @@ See `feature-importance.md` § Anti-Patterns / Leakage.
 - Prefer vectorized operations over `apply(axis=1)` or loops
 - Use assignment `df = df.method()` not `df.method(inplace=True)`
 - Run **all four Pre-Modeling Diagnostics** (collinearity / null / skew / tautology — see section above) during Explore, before any modeling
-- When linear analysis yields R² < 0.4 or rankings disagree, cross-check with XGBoost + SHAP (see `feature-importance.md`) before reporting drivers
+- When linear analysis yields R² < 0.4, rankings disagree, or a quick tree model's cross-validated R² beats the linear one by 0.1 or more, cross-check with XGBoost + SHAP before reporting drivers (see `feature-importance.md`). A linear R² above 0.4 is not enough on its own: if a tree model explains much more, the linear ranking is missing a curve or an interaction. Find which feature carries it and report its shape in the ranking
 - For RCA / excursion / defect-investigation questions, run change-point detection before regression — a localized shift in time needs a localized cause, not a global feature ranking (see `root-cause-analysis.md`)
 - **Default to Plotly** for any visualization (interactive HTML, hover, zoom). Use matplotlib/seaborn only when a static figure is explicitly required (publication, slide deck without HTML support).
 
