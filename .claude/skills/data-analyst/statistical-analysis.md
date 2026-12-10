@@ -205,7 +205,8 @@ cheap on millions of rows.
 ```python
 from scipy import stats
 
-cat_cols = df.select_dtypes(include=["category", "object", "str"]).columns
+extra = []      # numeric columns to test as groups too: set points, positions
+cat_cols = [*df.select_dtypes(include=["category", "object", "str"]).columns, *extra]
 num_cols = df.select_dtypes(include="number").columns
 
 rows = []
@@ -213,6 +214,8 @@ for cat in cat_cols:
     if df[cat].nunique() < 2 or df[cat].nunique() > 50:
         continue
     for num in num_cols:
+        if num == cat:
+            continue
         groups = [g[num].dropna().values
                   for _, g in df.groupby(cat, observed=True)]
         if sum(len(g) > 0 for g in groups) < 2:
@@ -230,6 +233,12 @@ uninformative = (screen.groupby("cat")["p"].min()
                  .loc[lambda s: s > 0.05].index.tolist())
 print(f"\nCategoricals with no significant effect on any numeric: {uninformative}")
 ```
+
+`select_dtypes` misses factors stored as numbers. Cast codes to category
+first, and name set points and positions in `extra`: `groupby` groups a
+numeric column as it is, so no copy column is needed
+(`discrete-numeric.md`, which also tests the same column as a straight
+line).
 
 ## A/B Test Analysis
 

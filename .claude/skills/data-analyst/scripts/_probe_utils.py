@@ -178,6 +178,13 @@ def base_parser(description: str, epilog: str = "") -> argparse.ArgumentParser:
     p.add_argument("--target", default=None, help="target column (excluded from features)")
     p.add_argument("--exclude", nargs="*", default=[], help="feature columns to skip")
     p.add_argument(
+        "--categorical",
+        nargs="*",
+        default=[],
+        metavar="COL",
+        help="numeric columns that hold codes (chamber 1-4, tool IDs): score them as categorical",
+    )
+    p.add_argument(
         "--sample",
         type=int,
         default=None,
@@ -190,6 +197,14 @@ def base_parser(description: str, epilog: str = "") -> argparse.ArgumentParser:
 def load_for_probe(args: argparse.Namespace) -> pd.DataFrame:
     """Load and optionally subsample, honouring the shared CLI flags."""
     df = load_table(args.data)
+    # A file brings numeric codes back as numbers (CSV always; Parquet for
+    # numeric categories), so the caller names them here.
+    codes = getattr(args, "categorical", [])
+    missing = [c for c in codes if c not in df.columns]
+    if missing:
+        die(f"--categorical names columns not in the data: {missing}")
+    for col in codes:
+        df[col] = df[col].astype("category")
     if args.sample and args.sample < len(df):
         df = df.sample(n=args.sample, random_state=0)
     return df

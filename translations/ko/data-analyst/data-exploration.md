@@ -304,7 +304,16 @@ print(f"Constant columns (drop candidates): {constant_cols}")
 # Columns with very high cardinality (likely IDs)
 id_like = cardinality[cardinality == len(df)].index.tolist()
 print(f"Unique-per-row columns (ID candidates): {id_like}")
+
+# 값이 몇 개만 반복되는 수치형 칼럼: 코드, 설정값, 점수, 또는 게이지 눈금
+few = [c for c in df.select_dtypes(include="number").columns if 2 <= df[c].nunique() <= 20]
+print(f"Numeric with <= 20 levels (code, set point or measurement?): {few}")
 ```
+
+Step 6에서 상관을 계산하기 전에 `few`의 각 칼럼이 무엇인지 정합니다. 코드는
+상관을 아예 계산하지 않고, 설정값은 범주로도 수치로도 읽을 수 있습니다.
+프로파일, 분류 표, 두 해석을 한 모형으로 검정하는 방법은 `discrete-numeric.md`에
+있습니다.
 
 ## Step 8.5 — 메모리 최적화
 
@@ -422,7 +431,7 @@ df["category"].value_counts().plot(kind="bar")
 - [ ] 쌍별 Spearman 상관계수 > 0.3 보고됨
 - [ ] **수치형 피처에 VIF 감사 실행; VIF > 5 표시, VIF > 10 심각으로 적시**
 - [ ] **범주형이 존재하면 혼합 타입 다중공선성 감사** — `mixed_type_vif()` 소스별 max VIF, `cross_type_binding()` η²/Cramér's V; η² > 0.5 또는 점수 > 0.7인 쌍 보고
-- [ ] 카디널리티 검사됨 (상수 및 ID 유사 칼럼)
+- [ ] 카디널리티 검사됨 (상수, ID 유사 칼럼, 수준이 적은 수치형 칼럼은 `discrete-numeric.md`에 따라 분류)
 - [ ] 타겟 변수 분석됨 (제공된 경우)
 
 체크되지 않은 항목이 있으면, 결과를 보고하기 전에 해당 단계로 돌아가십시오.

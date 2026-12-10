@@ -8,12 +8,6 @@ level of the hierarchy carries the variation*: between lines, between
 chambers within a line, or inside one chamber across a range of a
 continuous condition. You draw it before fitting any model.
 
-It is not a classic multi-vari chart. That chart (Minitab: *Stat > Quality
-Tools > Multi-Vari Chart*) plots the mean of each level, usually joined
-by lines, with the raw points optional. This recipe draws every
-point and a box per leaf instead. The closest JMP view is the
-**Variability Chart** with *Show Box Plots* turned on.
-
 It is a look, not a test. The boxes suggest where the variation lives, and
 the confirmation steps at the end decide whether it is real.
 
@@ -26,7 +20,7 @@ the confirmation steps at the end decide whether it is real.
 - Header layout — leaf order and spans
 - Plotly — default recipe
 - Static — matplotlib
-- Custom HTML — typed ranges and editable cut points
+- Without Plotly — HTML, JS and SVG (typed ranges, editable cut points)
 - Stacking a second response
 - Confirm what the chart suggests (variance components, nested models, leaf comparisons, time order)
 - Pitfalls
@@ -47,7 +41,7 @@ and the bin edges before drawing, and count the splits you tried.
 
 ## Drawing rules — points always
 
-Every recipe below follows five rules.
+Every recipe below follows six rules, whatever language or library draws it.
 
 - **Draw every data point with its box.** A box alone hides n, gaps,
   clusters and a second mode, and a box drawn from 6 points looks as solid
@@ -67,16 +61,25 @@ Every recipe below follows five rules.
 - **Write the hierarchy as a stacked header above the plot.** One row per
   factor, outermost on top, with the factor names in a left column. Each
   cell spans exactly its children. The leaf row gives the bin range
-  (`0-200h`, not "range 1") with n under it. Tick labels under the plot
-  hold two levels at most, and facet titles make the reader piece the path
-  together.
+  (`0-200h`, not "range 1") with n under it. Build the cells from `leaves`
+  and `spans()` (header layout below) and draw them as rectangles and text
+  in the plot's own x units, so they stay on their boxes. This holds in
+  Plotly, matplotlib, hand-written SVG or any other tool: don't swap the
+  header for tick labels (two levels at most) or facet titles (the reader
+  pieces the path together), even where the library offers them.
+- **Cut long labels, and keep the full text within reach.** A header label
+  wider than its cell ends in "…". On an interactive chart, hovering or
+  tapping the cell shows the full label, and a leaf cell shows its whole
+  path and n. On a static image, a note under the figure gives each cut
+  label in full. When even the leaf labels don't fit, show 1, 2, 3 with n
+  under them and spell the numbers out above the chart.
 
 Flag those points with the same quantile rule the tool draws its boxes
 with. Otherwise an accent point can sit inside a whisker.
 
 | Boxes drawn by | Quantile rule | numpy `method=` |
 |---|---|---|
-| JMP, the reported table, a custom HTML page | (n+1)p, Hyndman–Fan type 6 | `"weibull"` |
+| JMP, the reported table, the HTML/SVG page | (n+1)p, Hyndman–Fan type 6 | `"weibull"` |
 | Plotly (default `quartilemethod="linear"`) | np + ½, type 5 | `"hazen"` |
 | matplotlib, seaborn | 1 + (n−1)p, type 7 | `"linear"` |
 
@@ -142,6 +145,11 @@ then equal width. State the edges and the closed side in the caption.
 Moving an edge until a difference appears is a hidden multiple comparison.
 The continuous-factor test under *Confirm* has no edges, so use it to check
 any binned pattern.
+
+A numeric factor that already holds a few repeated values (set points,
+slot numbers) needs no binning. Use its values as the levels, sorted as
+numbers, with the unit in the leaf label. `discrete-numeric.md` covers
+testing the same factor as a number.
 
 ### 5. Count every leaf, including empty ones
 
@@ -248,34 +256,42 @@ def header_rows():
 
 ## Plotly — default recipe
 
+If Plotly can't be installed, or the file must stay small, use the
+HTML/SVG recipe instead (`html-svg-charts.md`). It draws the same header.
+
 The layout:
 - **Header → row 1**, an empty subplot. Its cells are shapes and annotations in that subplot's data units, so they stay on their leaves at any width.
 - **Leaves → one category each** on a shared x-axis, in header order. The header carries the labels, so the tick labels are off.
 - **Responses → rows 2 and below**, each with its own y-axis.
 
 ```python
+import html, json
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 BASE, ACCENT, INK = "#0072B2", "#E69F00", "#262626"    # Okabe-Ito blue / orange; neutral ink
+keys = list(dict.fromkeys(leaves[factors[-1]].astype(str)))   # leaf labels, numbered when they don't fit
+small = "<br><span style='font-size:10px;color:#666'>{}</span>"
 fig = make_subplots(rows=1 + len(responses), cols=1, shared_xaxes=True, vertical_spacing=0.02,
                     row_heights=[32 * top] + [300] * len(responses))
-leaf_notes, name_notes = [], []        # annotation indices, for the narrow-screen labels
+cells = []                             # header text that the page fits to its cell
 for d, y0, h in header_rows():         # row 1: the header, drawn in that subplot's data units
     leaf, f = d == nf - 1, factors[d]
     for s in spans(d).itertuples():
         fig.add_shape(type="rect", xref="x", yref="y", line_width=0, layer="below",
                       x0=s.x0 - 0.47, x1=s.x1 + 0.47, y0=y0 + 0.05, y1=y0 + h - 0.05,
                       fillcolor="#e4e4e4" if d == 0 else "#f0f0f0")
-        text = str(s.label)
+        cell = {"k": len(fig.layout.annotations), "label": str(s.label), "span": int(s.x1 - s.x0 + 1)}
         if leaf:
-            text += f"<br><span style='font-size:10px;color:#666'>n={leaves['n'][s.x0]}</span>"
-            leaf_notes.append(len(fig.layout.annotations))
-        fig.add_annotation(xref="x", yref="y", x=(s.x0 + s.x1) / 2, y=y0 + h / 2, text=text,
+            cell.update(leaf=1, n=int(leaves["n"][s.x0]), path=order[s.x0],
+                        num=str(keys.index(str(s.label)) + 1))
+        cells.append(cell)
+        fig.add_annotation(xref="x", yref="y", x=(s.x0 + s.x1) / 2, y=y0 + h / 2,
+                           text=html.escape(cell["label"]) + (small.format(f"n={cell['n']}") if leaf else ""),
                            showarrow=False, font=dict(size=12, color="#1a1a1a"))
-    name_notes.append(len(fig.layout.annotations))
+    cells.append({"k": len(fig.layout.annotations), "label": names[f], "name": 1})
     fig.add_annotation(xref="paper", yref="y", x=0, y=y0 + h / 2, xanchor="right", xshift=-8,
-                       text=names[f], showarrow=False, font=dict(size=12, color="#666"))
+                       text=html.escape(names[f]), showarrow=False, font=dict(size=12, color="#666"))
 fig.update_yaxes(range=[0, top], visible=False, fixedrange=True, row=1, col=1)
 
 bounds = {d: spans(d)["x1"].to_numpy()[:-1] + 0.5 for d in range(nf - 1)}
@@ -307,40 +323,51 @@ note = "dark box over the points · orange = beyond the 1.5×IQR whiskers"
 fig.update_layout(template="plotly_white", boxmode="overlay",
                   height=32 * top + 300 * len(responses) + 110, margin=dict(l=110, r=10, t=70, b=20),
                   title=dict(text=f"{' / '.join(responses)} by {' › '.join(factors)}<br><sup>{note}</sup>",
-                             yref="container", y=1, yanchor="top", pad=dict(t=10)))
+                             yref="container", y=1, yanchor="top", pad=dict(t=20)))
 
-# Narrow screens (< 560 px): leaf cells are too small for the ranges, so show 1, 2, 3 with n
-# below and spell the ranges out in the title; wrap the title and the factor names.
-idx = leaf_notes + name_notes
-wide = [fig.layout.annotations[i].text for i in idx]
-narrow = ([f"{labels.index(str(leaves[factors[-1]][i])) + 1}<br>"
-           f"<span style='font-size:10px;color:#666'>{leaves['n'][i]}</span>" for i in range(len(order))]
-          + [names[f].replace(" ", "<br>", 1) for f in factors])
-legend = " · ".join(f"{k + 1} = {lab}" for k, lab in enumerate(labels))
+# On load and on every resize the page fits the header to the plot width. A label wider than its
+# cell is cut with "…" and shows in full on hover; a leaf cell shows its path and n. When the leaf
+# labels don't fit, they become 1, 2, 3 and the title spells them out. Below 560 px the title
+# wraps and the left margin shrinks.
+js = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+legend = f"{names[factors[-1]]}: " + " · ".join(f"{i + 1} = {k}" for i, k in enumerate(keys))
 titles = [fig.layout.title.text,
-          f"{' / '.join(responses)}<br>by {' › '.join(factors)}"
-          f"<br><sup>{note.replace(' · ', '<br>')}<br>{names[factors[-1]]}: {legend}</sup>"]
-post = f"""
-const gd = document.getElementById('{{plot_id}}'), idx = {idx}, text = [{wide!r}, {narrow!r}];
-const titles = {titles!r};
-let mode = -1;
-function fit() {{
-  const m = gd.clientWidth < 560 ? 1 : 0;
-  if (m === mode) return;
-  mode = m;
-  const u = {{'title.text': titles[m], 'title.font.size': m ? 14 : 17,
-             'margin.l': m ? 72 : 110, 'margin.t': m ? 112 : 70}};
-  idx.forEach((k, i) => u[`annotations[${{k}}].text`] = text[m][i]);
+          f"{' / '.join(responses)}<br>by {' › '.join(factors)}<br><sup>{note.replace(' · ', '<br>')}</sup>"]
+post = """
+const gd = document.getElementById('{plot_id}'), NL = __NL__;
+const cells = __CELLS__, titles = __TITLES__, legend = __LEGEND__;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const small = s => "<br><span style='font-size:10px;color:#666'>" + s + "</span>";
+const ctx = document.createElement('canvas').getContext('2d');
+ctx.font = '12px "Open Sans", verdana, arial, sans-serif';          // Plotly's default font
+const cut = (s, w) => {                                               // "…" so it fits w px
+  if (ctx.measureText(s).width <= w) return s;
+  while (s && ctx.measureText(s + '…').width > w) s = s.slice(0, -1).trimEnd();
+  return s + '…';
+};
+function fit() {
+  const m = gd.clientWidth < 560, ml = m ? 72 : 110, lw = (gd.clientWidth - ml - 10) / NL;
+  const num = cells.some(c => c.leaf && ctx.measureText(c.label).width > lw - 8);
+  const u = {'title.text': titles[+m] + (num ? '<br><sup>' + esc(legend) + '</sup>' : ''),
+             'title.font.size': m ? 14 : 17, 'margin.l': ml, 'margin.t': (m ? 96 : 70) + (num ? 18 : 0)};
+  cells.forEach(c => {
+    const full = c.leaf && num ? c.num : c.label, s = cut(full, c.name ? ml - 12 : c.span * lw - 8);
+    u[`annotations[${c.k}].text`] = esc(s) + (c.leaf ? small(num ? c.n : 'n=' + c.n) : '');
+    u[`annotations[${c.k}].hovertext`] = c.leaf ? esc(c.path) + '<br>n=' + c.n : s !== full ? esc(full) : '';
+  });
   Plotly.relayout(gd, u);
-}}
-fit(); window.addEventListener('resize', fit);
+}
+let raf = 0;
+fit(); window.addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
 """
-html = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js inside the file
+post = (post.replace("__NL__", str(len(order))).replace("__CELLS__", js(cells))
+            .replace("__TITLES__", js(titles)).replace("__LEGEND__", js(legend)))
+page = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js inside the file
                    config={"responsive": True, "displaylogo": False})
 viewport = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
             "<style>@media (max-width: 560px) {.modebar-container {display: none}}</style>")
 with open("nested_box.html", "w", encoding="utf-8") as fh:   # without the tag a phone shrinks the page
-    fh.write(html.replace("<head>", "<head>" + viewport, 1))
+    fh.write(page.replace("<head>", "<head>" + viewport, 1))
 ```
 
 - On a category axis, category *i* sits at x = *i*. A cell over leaves
@@ -378,11 +405,15 @@ with open("nested_box.html", "w", encoding="utf-8") as fh:   # without the tag a
   multi-MB HTML file as source text instead of drawing it. Send the PNG for a
   first look, and host the HTML where the reader's browser opens it for the
   interactive version.
+- **Long labels.** `post_script` measures each header label against its
+  cell at the current width and cuts it with "…" when it doesn't fit. The
+  annotation's `hovertext` holds the full label, so hovering shows it; a
+  leaf cell always shows its path and n on hover. Factor names in the left
+  column are cut to the margin the same way.
 - **Phones.** The viewport tag stops a phone from shrinking the whole page.
-  Below 560 px, `post_script` swaps the leaf labels for 1, 2, 3 with n
-  under them and spells the ranges out in the title. It also wraps the
-  title and the factor names. The toolbar is hidden there because it would
-  cover the title.
+  When the leaf labels don't fit, the leaf row shows 1, 2, 3 with n under
+  them and the title spells the numbers out. Below 560 px the title wraps
+  and the toolbar is hidden, because it would cover the title.
 - For a crossed inner factor the recipe is the same. The same chamber name
   then appears under every line; say so in the caption.
 
@@ -402,19 +433,20 @@ ink = dict(color="0.15", linewidth=1.0, path_effects=halo)
 rng = np.random.default_rng(0)                       # fixed jitter, so reruns match
 
 fig, axes = plt.subplots(1 + len(responses), 1, sharex=True,
-                         figsize=(max(6, 0.7 * len(order) + 1.6), 0.3 * top + 2.6 * len(responses)),
+                         figsize=(max(6, 0.8 * len(order) + 1.6), 0.3 * top + 2.6 * len(responses)),
                          gridspec_kw=dict(height_ratios=[0.3 * top] + [2.6] * len(responses), hspace=0.05))
 hax = axes[0]                                        # the header: its own axes, sharing x
 hax.set(xlim=(-0.5, len(order) - 0.5), ylim=(0, top))
 hax.axis("off")
+texts = []                                           # (text, full label, leaves spanned, depth)
 for d, y0, h in header_rows():
     leaf = d == nf - 1
     for s in spans(d).itertuples():
         hax.add_patch(Rectangle((s.x0 - 0.47, y0 + 0.05), s.x1 - s.x0 + 0.94, h - 0.1,
                                 facecolor="0.89" if d == 0 else "0.94", edgecolor="none"))
         mid = (s.x0 + s.x1) / 2
-        hax.text(mid, y0 + h / 2 + (0.22 if leaf else 0), str(s.label),
-                 ha="center", va="center", fontsize=9)
+        texts.append((hax.text(mid, y0 + h / 2 + (0.22 if leaf else 0), str(s.label),
+                                ha="center", va="center", fontsize=9), str(s.label), s.x1 - s.x0 + 1, d))
         if leaf:
             hax.text(mid, y0 + h / 2 - 0.38, f"n={leaves['n'][s.x0]}",
                      ha="center", va="center", fontsize=7.5, color="0.4")
@@ -441,12 +473,27 @@ for ax, resp in zip(axes[1:], responses):
     ax.spines[["top", "right"]].set_visible(False)
 hax.set_title(f"{' / '.join(responses)} by {' › '.join(factors)}", loc="left", fontsize=11, pad=4)
 fig.align_ylabels(axes[1:])
+
+fig.canvas.draw()                                    # lay out once, then cut labels wider than their cell
+r = fig.canvas.get_renderer()
+unit = np.diff(hax.transData.transform([(0, 0), (1, 0)])[:, 0])[0]   # one leaf, in pixels
+cut = []
+for text, full, span, d in texts:
+    room, s = (span - 0.06) * unit - 4, full          # the grey cell, less a little padding
+    while s and text.get_window_extent(r).width > room:
+        s = s[:-1].rstrip()
+        text.set_text(s + "…")
+    if s != full:
+        cut.append(f"{names[factors[d]]}: {s}… = {full}")
+if cut:                                              # a PNG has no hover: spell them out underneath
+    axes[-1].text(0, -0.04, "\n".join(dict.fromkeys(cut)), transform=axes[-1].transAxes,
+                  ha="left", va="top", fontsize=7.5, color="0.35")
 fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 ```
 
 - The header is its own axes on top, sharing x with the panels, so its cells
   line up with the boxes at any figure size. The figure is sized at
-  ~0.7 in per leaf so the range labels don't touch.
+  ~0.8 in per leaf so a range label like `200-400h` fits its cell.
 - The points go down first (`zorder` 1 and 2) and the boxes go on top
   (`zorder=3`). The white `path_effects` stroke is the halo.
 - `showfliers=False` hides matplotlib's own outlier markers, because the
@@ -454,6 +501,10 @@ fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
   (`"linear"`).
 - `manage_ticks=False` stops `boxplot` from relabelling the x-axis; the
   header carries the labels.
+- Labels are measured after `fig.canvas.draw()`, so the cut fits the real
+  font and figure size. A cut label ends in "…", and the note under the
+  figure gives it in full; `bbox_inches="tight"` keeps the note in the
+  PNG. If two cut labels in one row come out the same, widen the figure.
 - A PNG can't be rescaled. If a few extreme values flatten a panel, set that
   row's range yourself (`ax.set_ylim` from robust quantiles) and give the
   number of points outside it in the caption. When the reader needs to
@@ -461,55 +512,39 @@ fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 - The boxes use matplotlib's quantile rule. Report numbers from the `stats`
   table, not from the picture.
 
-## Custom HTML — typed ranges and editable cut points
+## Without Plotly — HTML, JS and SVG
 
-The Plotly recipe already gives the stacked header, value-axis zoom and a
-phone layout. Build a custom page only when readers need something it can't
-do:
-- type an exact y range or step the zoom with buttons, with off-scale points
-  pinned at the panel edge and counted;
-- change the cut points themselves;
-- a dark theme that follows the system setting.
+When Plotly can't be used, `html-svg-charts.md` builds the same chart as one
+small HTML page that draws SVG with plain JavaScript. Python computes the
+leaf statistics, the flags and the header cells; the page draws them. It
+keeps the six drawing rules:
+- the stacked header from `leaves` and `spans()`, with factor names on the
+  left and strong outer and faint inner dividers through the panels;
+- every point, then the box on top from `box_stats()`, so the boxes and the
+  accent points use the table's quantile rule (`"weibull"`);
+- labels cut with "…" to fit their cell, with the full text on hover or tap,
+  and the leaf row numbered with a legend when it can't fit;
+- a value axis that zooms and pans (wheel or drag on the axis strip,
+  +, − and auto buttons, double-click to reset), with off-scale points
+  pinned at the edge and counted;
+- tooltips on every point and box, and a table view.
 
-In those cases generate a self-contained HTML page for the task (house style
-in `rca-reporting.md` § 7b) and don't bundle a template. The layout contract:
+The same page is the starting point when readers need more than Plotly
+gives. Add only what they need:
+- **Typed range.** Min and max inputs per response that set the view.
+  Rescaling changes the view only, never the statistics.
+- **Editable cut points.** Two number inputs for the bin edges, with the
+  points as JSON and the bins and box statistics recomputed in the page
+  with the same type 6 rule. Check that both are numeric, inside the
+  observed range, and that edge 1 < edge 2. Keep the last valid chart on
+  error, and restate the closed side in a line above the chart. Editable
+  edges show *sensitivity*; the report still quotes the edges fixed before
+  looking.
+- **Dark theme.** A `prefers-color-scheme: dark` block that swaps the
+  background, the ink and the halo together.
 
-- **Header.** The same header as the library recipes (header layout above):
-  one row per factor, outermost first, factor names in a left label column.
-  Each header label spans its children exactly, and leaf width = plot
-  width ÷ number of leaves. The leaf row shows the bin range (`≤ 200`,
-  `200–400`, `> 400`), not just "range 1".
-- **Points, then boxes.** Draw every raw point first, jittered across the
-  box width, at radius ~3 (~2.5 on phones) and opacity ~0.45 in the base
-  colour. Points beyond the whiskers use the accent at radius ~3.5, opaque.
-  Then draw each leaf's box on top, from the reported `stats` table so it
-  uses the same quantile rule. Use a thin neutral ink stroke (~1 px, the
-  median ~1.8 px) over a background-coloured halo ~2 px wider, with at most
-  a faint background-coloured fill. Leaves with n < 5 show points only.
-- **Axis range and scaling.** Start each panel's y range from robust
-  quantiles (e.g. 0.5–99.5 %) widened to cover every whisker, so a few
-  extreme values can't flatten it. Then let the reader rescale it. Give each
-  response min/max inputs and zoom-in, zoom-out, auto and full-range
-  buttons. Dragging the y-axis strip pans, a wheel or pinch on it zooms, and
-  a double-tap returns to auto. Rescaling changes the view only, never the
-  statistics. Clip the boxes to the panel. Mark the points beyond the
-  current range at the panel edge with one accent triangle per leaf and
-  side, plus the count, and give their values in the tooltip. The
-  categorical axis stays fixed.
-- **Labels and dividers.** n goes under every leaf. Draw strong separators
-  at outer boundaries and faint ones at inner boundaries.
-- **Stacked responses.** One panel per response, each with its own y-axis,
-  all under the shared header.
-- **Editable cut points.** Two number inputs. Validate that both are
-  numeric, inside the observed range, and that edge 1 < edge 2. Keep the
-  last valid chart on error, and restate the closed side in a line above
-  the chart. Editable edges show *sensitivity*; the report still quotes the
-  edges fixed before looking.
-- **Interaction.** A tooltip on hover and on tap showing the leaf path, n,
-  median, mean and Q1–Q3. Add a collapsible table of every leaf as the
-  table view.
-- **Narrow screens.** Below ~560 px, shorten leaf labels to "1·2·3" and move
-  the ranges into the line above the chart.
+Generate the page for the task (house style in `rca-reporting.md` § 7b);
+don't bundle a template.
 
 ## Stacking a second response
 
@@ -627,7 +662,8 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Crossed factor drawn as nested | One chamber split across columns reads as different units | Crosstab check (step 3) |
 | Duplicate units | Inflated n, narrow boxes | Dedupe on the unit key; report rows in vs. out |
 | Box drawn without its points | n, gaps, clusters and a second mode disappear | Draw every point (Drawing rules) |
-| Levels only as tick labels or facet titles | The reader pieces each box's path together; a third level has nowhere to go | Stacked header above the plot (header layout) |
+| Levels only as tick labels or facet titles | The reader pieces each box's path together; a third level has nowhere to go | Stacked header above the plot (header layout), in every tool |
+| Long labels overlapping or clipped | Neighbouring cells run together, or a label loses the part that tells levels apart | Cut with "…"; full text on hover, or in a note under a PNG |
 | Header cells placed separately from the boxes | A label sits over the wrong box after a sort or a dropped leaf | One `leaves` table drives both |
 | Points drawn over a box of the same colour | The box and median vanish into dense points | Points first, then the box on top in a contrasting ink with a halo |
 | Value axis fixed in an interactive chart | A dense leaf or the tails can't be read without redrawing | Keep the value axis zoomable; fix only the categorical axis |
@@ -647,6 +683,6 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Join factors | Tables > Join, or Virtual Join | `pd.merge(..., validate="many_to_one")` |
 | Nested vs. crossed | Tabulate | `pd.crosstab` |
 | Bin a continuous factor | Cols > Utilities > Make Binning Formula | `pd.cut`, `pd.qcut` |
-| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly or matplotlib recipe above (stacked header) |
+| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly, matplotlib or HTML/SVG recipe (stacked header) |
 | Variance components | Variability Chart > Variance Components | `smf.mixedlm` |
 | Tests | Fit Model; Fit Y by X > Compare Means | `smf.ols` + `anova_lm`, `pairwise_tukeyhsd` |
