@@ -153,7 +153,7 @@ this subsection covers rendering.
 
 | Capability | Markdown | HTML |
 |---|:---:|:---:|
-| Interactive Plotly plots inline | ✗ | ✓ |
+| Interactive charts inline | ✗ | ✓ |
 | Collapsible details / expandable sections | ✗ | ✓ |
 | Print to PDF with page breaks | ~ | ✓ |
 | Runs offline in any browser | ~ | ✓ |
@@ -166,13 +166,13 @@ for anything a stakeholder sees.
 
 **One file. `.html`. Self-contained.**
 
-- Single `<html>` document. No external CSS or JS: plotly.js goes inside the file, so the report opens offline and in viewers that block outside scripts (many chat and file-preview apps show a blank chart or "Script error" otherwise).
+- Single `<html>` document. No external CSS or JS: the chart library's JavaScript (plotly.js by default) goes inside the file, so the report opens offline and in viewers that block outside scripts (many chat and file-preview apps show a blank chart or "Script error" otherwise).
 - Inline `<style>` block with the CSS below (verbatim; adjust palette only if brand-mandated).
-- Plotly figures embedded via `fig.to_html(include_plotlyjs=True, full_html=False)` — the first fragment carries plotly.js (~4.8 MB); subsequent fragments use `include_plotlyjs=False`.
+- Plotly figures embedded via `fig.to_html(include_plotlyjs=True, full_html=False)` — the first fragment carries plotly.js (~4.8 MB); subsequent fragments use `include_plotlyjs=False`. Charts from another tool follow the same pattern: its JavaScript inline once, every chart meeting `interactive-charts.md`. A hand-built SVG chart (`html-svg-charts.md`) needs no library. Use one chart library per report.
 - Matplotlib fallback plots: base64 `<img src="data:image/png;base64,…">`.
-- Zero JavaScript beyond Plotly. Report degrades gracefully to numbers+tables if Plotly won't run.
+- No JavaScript beyond what the charts need. The report degrades gracefully to numbers and tables if the chart scripts won't run.
 - Some previewers, phone apps especially, show a multi-MB HTML file as source text: send a PNG of the headline chart with it, or host the page.
-- File size target: < 500 KB on top of plotly.js. Above that, move heavy plots to `_appendix.html` (with its own copy of plotly.js) linked from § Appendix.
+- File size target: < 500 KB on top of the chart library. Above that, move heavy plots to `_appendix.html` (with its own copy of the library) linked from § Appendix.
 
 ### CSS block — verbatim
 
@@ -343,12 +343,12 @@ Calibration reference. Top of a rendered report as HTML source:
 - [ ] Numbers in TL;DR match numbers in the body verbatim
 - [ ] Every table is a real `<table>`, never a plot image of a table
 - [ ] `<details>` collapsibles cover only Data & methods + Appendix
-- [ ] plotly.js embedded once: `include_plotlyjs=True` on the first figure, `False` after; no CDN
+- [ ] Chart library embedded once (Plotly: `include_plotlyjs=True` on the first figure, `False` after); no CDN
 - [ ] No absolute file paths in `<img src>` or `<a href>` (all base64 or relative)
-- [ ] File size under 500 KB on top of plotly.js
+- [ ] File size under 500 KB on top of the chart library
 
 ### Three failure modes (HTML-specific)
 
 1. **Regenerating the report to change one number requires editing the script.** → Separate `payload.json` from the template script.
-2. **Plotly plots don't render in Outlook / Slack preview.** → Ship a `_static.html` companion with matplotlib PNGs base64-embedded.
+2. **Interactive charts don't render in Outlook / Slack preview (no scripts).** → Ship a `_static.html` companion with matplotlib PNGs base64-embedded.
 3. **File grows past 500 KB with embedded plots.** → Move heavy plots to `_appendix.html` linked from § Appendix.

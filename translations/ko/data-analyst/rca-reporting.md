@@ -155,7 +155,7 @@ RCA 사전 조건:
 
 | 기능 | 마크다운 | HTML |
 |---|:---:|:---:|
-| Plotly 인터랙티브 플롯 인라인 | ✗ | ✓ |
+| 인터랙티브 차트 인라인 | ✗ | ✓ |
 | 접히는 details / 확장 가능한 섹션 | ✗ | ✓ |
 | 페이지 나눔이 있는 PDF 인쇄 | ~ | ✓ |
 | 브라우저에서 오프라인 실행 | ~ | ✓ |
@@ -168,21 +168,24 @@ RCA 사전 조건:
 
 **한 파일. `.html`. 자체 완결적.**
 
-- 단일 `<html>` 문서. 외부 CSS·JS 없음: plotly.js를 파일 안에 넣어, 오프라인에서도,
+- 단일 `<html>` 문서. 외부 CSS·JS 없음: 차트 라이브러리의 JavaScript(기본은 plotly.js)를 파일 안에 넣어, 오프라인에서도,
   외부 스크립트를 막는 뷰어에서도 보고서가 열리게 합니다(그렇지 않으면 많은
   채팅·파일 미리보기 앱에서 차트가 비거나 "Script error"가 뜹니다).
 - 인라인 `<style>` 블록에 아래 CSS를 그대로 삽입(팔레트는 브랜드 지침이
   있을 때만 조정).
 - Plotly 그림은 `fig.to_html(include_plotlyjs=True, full_html=False)`로
   임베드 — 첫 그림에 plotly.js(~4.8 MB)가 들어가고, 이후 그림은
-  `include_plotlyjs=False`.
+  `include_plotlyjs=False`. 다른 도구의 차트도 같은 방식: JavaScript는 한 번만
+  인라인으로 넣고, 모든 차트가 `interactive-charts.md`를 지킴. 직접 만든 SVG
+  차트(`html-svg-charts.md`)는 라이브러리가 필요 없음. 보고서 하나에는 차트
+  라이브러리 하나만 씀.
 - Matplotlib 폴백 플롯: base64 `<img src="data:image/png;base64,…">`.
-- Plotly 외 JavaScript 사용 금지. Plotly가 실행되지 않아도 수치 + 표는
-  그대로 보이도록 우아하게 저하됨.
+- 차트에 필요한 것 외의 JavaScript 사용 금지. 차트 스크립트가 실행되지 않아도
+  수치 + 표는 그대로 보이도록 우아하게 저하됨.
 - 일부 미리보기, 특히 휴대폰 앱은 수 MB짜리 HTML 파일을 소스 코드로 보여
   줍니다. 핵심 차트의 PNG를 함께 보내거나 페이지를 올려 둡니다.
-- 파일 크기 목표: plotly.js를 빼고 500 KB 미만. 초과 시 무거운 플롯은
-  `_appendix.html`(plotly.js를 따로 포함)로 분리하고 § 부록에서 링크.
+- 파일 크기 목표: 차트 라이브러리를 빼고 500 KB 미만. 초과 시 무거운 플롯은
+  `_appendix.html`(라이브러리를 따로 포함)로 분리하고 § 부록에서 링크.
 
 ### CSS 블록 — 그대로 사용
 
@@ -349,15 +352,15 @@ print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 - [ ] TL;DR의 수치가 본문의 수치와 정확히 일치
 - [ ] 모든 표가 실제 `<table>` — 표를 이미지로 렌더한 플롯 금지
 - [ ] `<details>` 접기는 데이터 & 방법 + 부록에만 적용
-- [ ] plotly.js는 한 번만 포함: 첫 그림은 `include_plotlyjs=True`, 이후는 `False`; CDN 쓰지 않음
+- [ ] 차트 라이브러리는 한 번만 포함(Plotly: 첫 그림은 `include_plotlyjs=True`, 이후는 `False`); CDN 쓰지 않음
 - [ ] `<img src>` 나 `<a href>`에 절대 경로 사용 금지 (base64 또는 상대경로)
-- [ ] 파일 크기는 plotly.js를 빼고 500 KB 미만
+- [ ] 파일 크기는 차트 라이브러리를 빼고 500 KB 미만
 
 ### 세 가지 실패 모드 (HTML 전용)
 
 1. **수치 하나 바꾸려 스크립트를 재편집해야 함.** → `payload.json`을 템플릿
    스크립트와 분리.
-2. **Outlook / Slack 프리뷰에서 Plotly가 렌더링 안 됨.** → matplotlib PNG를
+2. **Outlook / Slack 프리뷰에서 인터랙티브 차트가 렌더링 안 됨(스크립트 없음).** → matplotlib PNG를
    base64로 임베드한 `_static.html` 동반 파일 배포.
 3. **플롯이 임베드되면서 파일이 500 KB 초과.** → 무거운 플롯은
    `_appendix.html`로 옮기고 § 부록에서 링크.

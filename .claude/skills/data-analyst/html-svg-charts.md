@@ -1,10 +1,11 @@
-# Interactive Charts Without Plotly — HTML, JS and SVG
+# Hand-Built Interactive Charts — HTML, JS and SVG
 
-Plotly is the default (`visualization.md`). When it can't be used, build
-the interactive chart as one HTML page that draws SVG with a little plain
-JavaScript. Don't fall back to a static PNG: the reader still gets hover,
-a zoomable value axis and a table view. The nested box plot keeps the
-stacked header described in `nested-box-plot.md` in this route too.
+When no charting library fits (`interactive-charts.md` § Choosing the tool),
+build the chart as one HTML page that draws SVG with a little plain
+JavaScript. The page meets the interactive contract in
+`interactive-charts.md` by hand, so it also shows what any other tool has to
+provide. The nested box plot below keeps the stacked header from
+`nested-box-plot.md`.
 
 ## Contents
 
@@ -16,14 +17,13 @@ stacked header described in `nested-box-plot.md` in this route too.
 
 ## When to use it
 
-- Plotly isn't installed and can't be (no network, a locked environment).
-- The file has to stay small. A Plotly file carries ~4.8 MB of plotly.js,
-  and some previewers, phone apps especially, show a multi-MB HTML file as
-  source text. This page is tens of KB.
-- The viewer blocks outside scripts, so a CDN copy of plotly.js would leave
-  a blank page.
-- The reader needs something Plotly can't do (typed ranges, editable cut
-  points; `nested-box-plot.md` § Without Plotly). Extend this recipe for it.
+- No charting library can be installed (no network, a locked environment).
+- The file has to stay small. This page is tens of KB; a library's
+  JavaScript adds ~1–5 MB, and some previewers, phone apps especially, show
+  a multi-MB HTML file as source text.
+- The chart needs something the libraries at hand can't do (typed ranges,
+  editable cut points; `nested-box-plot.md` § Other libraries and
+  languages). Extend this recipe for it.
 
 ## Page rules
 

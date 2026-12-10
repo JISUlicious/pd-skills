@@ -61,11 +61,12 @@ workflows need more; install those when you reach the workflow:
 
 If a package can't be installed (for example, no network access), say which
 step that blocks instead of silently skipping it.
-Plotly is the **default visualization library** — interactive charts work in
-notebooks, web apps, and saved HTML, and stakeholders find them noticeably
-more compelling than static PNGs. Use matplotlib only for true publication-
-quality static output. If Plotly can't be installed, build the interactive
-chart as HTML, JS and SVG (`html-svg-charts.md`) rather than a static PNG.
+Charts are **interactive by default**: the reader hovers for exact values
+and zooms the value axis. **Plotly is the default tool.** When the situation
+calls for another library or language, or a hand-built HTML/SVG page, use
+it, as long as the chart meets the interactive contract in
+`interactive-charts.md`. Use matplotlib only when the deliverable has to be
+static (print, a slide deck without HTML, a viewer that strips scripts).
 
 **pandas 3.0 compatibility notes:**
 - CoW is always-on — do **not** set `pd.options.mode.copy_on_write`
@@ -92,7 +93,8 @@ chart as HTML, JS and SVG (`html-svg-charts.md`) rather than a static PNG.
 | Descriptive stats, hypothesis tests, A/B tests | `statistical-analysis.md` |
 | Dtypes, PyArrow, memory, vectorization, CoW | `performance-optimization.md` |
 | Plotly (default), Matplotlib & Seaborn (static), dashboards | `visualization.md` |
-| Interactive charts without Plotly: one HTML page drawing SVG with plain JS | `html-svg-charts.md` |
+| Interactive charts in any library or language: the contract every chart meets, choosing the tool, checks | `interactive-charts.md` |
+| Hand-built interactive charts (one HTML page drawing SVG with plain JS) when no library fits | `html-svg-charts.md` |
 | Nested box plots across a factor hierarchy (close to JMP Variability Chart with box plots), stacked responses | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable types, pipe | `advanced-pandas.md` |
 | VIF / multicollinearity / mixed-type binding / cluster-representative selection | `collinearity-diagnostics.md` |
@@ -115,6 +117,7 @@ For **a numeric column with only a few repeated values (codes, set points, grade
 For **feature engineering**: read `data-transformation.md`, `time-series.md`
 For **statistical analysis**: read `statistical-analysis.md`, `visualization.md`
 For **comparing a response across nested factor levels (nested box plots)**: read `nested-box-plot.md`, `visualization.md`
+For **a chart in a library or language other than Plotly, or built by hand**: read `interactive-charts.md`, then `html-svg-charts.md` for a hand-built page
 For **feature importance / non-linear drivers**: read `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 For **RCA — change-point / SPC / anti-patterns / end-to-end workflow**: read `root-cause-analysis.md`
 For **RCA commonality (which sensors / factors shifted)**: read `root-cause-analysis.md`, `rca-commonality.md`
@@ -242,7 +245,7 @@ See `feature-importance.md` § Anti-Patterns / Leakage.
 - Run **all four Pre-Modeling Diagnostics** (collinearity / null / skew / tautology — see section above) during Explore, before any modeling
 - When linear analysis yields R² < 0.4, rankings disagree, or a quick tree model's cross-validated R² beats the linear one by 0.1 or more, cross-check with XGBoost + SHAP before reporting drivers (see `feature-importance.md`). A linear R² above 0.4 is not enough on its own: if a tree model explains much more, the linear ranking is missing a curve or an interaction. Find which feature carries it and report its shape in the ranking
 - For RCA / excursion / defect-investigation questions, run change-point detection before regression — a localized shift in time needs a localized cause, not a global feature ranking (see `root-cause-analysis.md`)
-- **Default to Plotly** for any visualization (interactive HTML, hover, zoom). Use matplotlib/seaborn only when a static figure is explicitly required (publication, slide deck without HTML support). Without Plotly, build the interactive chart in HTML/SVG (`html-svg-charts.md`).
+- **Interactive by default, Plotly by default** (hover, zoom, self-contained HTML). Any other library, language or hand-built page is fine when it meets `interactive-charts.md`. Use matplotlib/seaborn only when a static figure is explicitly required (publication, slide deck without HTML support).
 
 **Never do:**
 - Loop over rows when vectorized alternative exists

@@ -58,13 +58,14 @@ importance (associational) and root-cause analysis (causal). Highlights:
   gauge steps told apart; set points read as a factor and as a number in
   one model (orthogonal polynomial contrasts); probes take `--categorical`
   for codes.
-- **Plotly default** — interactive HTML by default, with plotly.js inside
-  the file so it opens offline; matplotlib/seaborn as fallback for static
-  publication figures. Without Plotly, the same interactive chart as one
-  small HTML page drawing SVG with plain JS. Includes a nested box plot
-  recipe (one box per leaf of a factor hierarchy under a stacked level
-  header in every tool, long labels cut with the full text on hover,
-  JMP-matching quantiles, variance components).
+- **Interactive charts, Plotly by default** — every chart lets the reader
+  hover for exact values and zoom the value axis, in one self-contained
+  file that opens offline. Plotly is the default; any other library or
+  language, or a small hand-built HTML/SVG page, is fine when it meets the
+  same contract. matplotlib/seaborn only for static deliverables. Includes
+  a nested box plot recipe (one box per leaf of a factor hierarchy under a
+  stacked level header in every tool, long labels cut with the full text
+  on hover, JMP-matching quantiles, variance components).
 - **pandas 3.0 compliant** — no `inplace=True`, CoW-safe, lowercase
   frequency aliases, dtype-aware nullable types.
 
