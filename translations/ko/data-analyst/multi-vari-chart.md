@@ -1,7 +1,7 @@
 # 멀티바리 차트 — 인자 계층별 중첩 박스플롯
 
 응답 하나를 범주형 인자의 계층(바깥 → 안쪽)으로 나누고, 가장 안쪽 수준 조합인 칸(leaf)마다
-박스를 하나씩 그린 뒤 인자 수준을 층층이 쌓은 라벨로 적는 차트입니다.
+박스를 하나씩 그린 뒤 인자 수준을 그림 위에 층층이 쌓은 헤더로 적는 차트입니다.
 품질공학에서는 **멀티바리 차트(multi-vari chart)**라고 부릅니다(Minitab:
 *Stat > Quality Tools > Multi-Vari Chart*). JMP에서는 **Variability Chart**이고,
 *Show Box Plots*를 켜면 박스플롯이 그려집니다. 일반 통계에서는 **중첩 박스플롯
@@ -19,9 +19,10 @@
 - 그리기 규칙 — 점은 항상
 - 테이블 준비 (단위, 조인, 중첩 vs 교차, 구간화, 칸별 n)
 - 칸별 통계량 — 보고하는 숫자
+- 헤더 배치 — 칸 순서와 헤더 칸
 - Plotly — 기본 레시피
-- 정적 그림 — seaborn
-- 계층 헤더 HTML — 레이아웃 자체가 중요할 때
+- 정적 그림 — matplotlib
+- 직접 만든 HTML — 범위 직접 입력과 구간 경계 편집
 - 두 번째 응답 쌓기
 - 차트가 암시한 것 확인하기 (분산성분, 중첩 모형, 칸 비교, 시간 순서)
 - 함정
@@ -42,7 +43,7 @@
 
 ## 그리기 규칙 — 점은 항상
 
-아래 모든 레시피는 네 가지 규칙을 따릅니다.
+아래 모든 레시피는 다섯 가지 규칙을 따릅니다.
 
 - **박스와 함께 모든 데이터 점을 그립니다.** 박스만 그리면 n, 빈 구간, 뭉침,
   두 번째 봉우리가 사라지고, 점 6개로 그린 박스도 600개로 그린 박스만큼
@@ -57,6 +58,11 @@
   채웁니다. 선은 1 px 안팎으로 얇게, 중앙값만 조금 굵게 그립니다. 모든 박스 선
   아래에 배경색 헤일로(halo)를 2 px쯤 더 굵게 깔아, 점이 빽빽해도 박스가 읽히게
   합니다.
+- **계층은 그림 위에 쌓은 헤더로 적습니다.** 인자마다 한 줄씩, 가장 바깥 인자를
+  맨 위에 두고, 인자 이름은 왼쪽 열에 씁니다. 각 헤더 칸은 자식들의 폭을 정확히
+  덮습니다. 칸 줄에는 구간 범위(`0-200h`, "범위1"이 아니라)를 쓰고 그 아래에 n을
+  적습니다. 그림 아래 눈금 라벨에는 두 단계까지밖에 들어가지 않고, 패널 제목으로
+  나누면 읽는 사람이 경로를 직접 맞춰 봐야 합니다.
 
 강조할 점은 도구가 박스를 그릴 때 쓰는 분위수 규칙으로 골라야 합니다.
 그렇지 않으면 강조한 점이 수염 안에 놓일 수 있습니다.
@@ -174,9 +180,8 @@ stats = (long.groupby(["response", *factors], observed=True)["value"]
 ```
 
 본문의 모든 숫자는 이 표에서 가져오고, 이 표는 차트의 표 보기(table view)도
-겸합니다. Plotly는 박스를 자체 규칙(5형)으로 계산하고, 2단 축에서는 미리 계산한
-박스를 받지 못합니다. 그래서 n이 작으면 Plotly의 박스가 이 표와 조금 다를 수
-있습니다.
+겸합니다. Plotly 레시피는 원자료로 Plotly가 박스를 직접 계산하게(5형) 두므로,
+n이 작으면 Plotly의 박스가 이 표와 조금 다를 수 있습니다.
 
 수염 밖의 점을 고를 때는 박스를 그리는 쪽의 규칙을 넘깁니다:
 
@@ -187,151 +192,264 @@ def beyond_whiskers(s, method):
     return (s < q1 - 1.5 * iqr) | (s > q3 + 1.5 * iqr)
 ```
 
+## 헤더 배치 — 칸 순서와 헤더 칸
+
+모든 출력이 같은 헤더를 그리므로, 칸 순서와 헤더 칸을 한 번만 정해 둡니다:
+
+```python
+names = {"line": "Line", "chamber": "Chamber", "pm_bin": "Hours since PM"}   # 헤더 줄 제목
+
+# 칸마다 x 위치 하나, 계층 순서대로. 헤더와 박스가 같이 씁니다.
+leaves = (used.groupby(factors, observed=True).size().rename("n").reset_index()
+              .sort_values(factors).reset_index(drop=True))
+leaves["path"] = leaves[factors].astype(str).agg(" › ".join, axis=1)
+plot_df = used.merge(leaves, on=factors, validate="many_to_one")   # 모든 행에 path와 n을 붙임
+order = list(leaves["path"])
+
+def spans(depth):
+    """One header cell per run of adjacent leaves that share levels 0..depth."""
+    key = leaves[factors[: depth + 1]].astype(str).agg("|".join, axis=1)
+    run = (key != key.shift()).cumsum()
+    return (leaves.reset_index().groupby(run)
+                  .agg(x0=("index", "min"), x1=("index", "max"), label=(factors[depth], "first")))
+
+nf, leaf_h = len(factors), 1.6          # 헤더 줄 높이(데이터 단위); 칸 줄에는 범위와 n
+top = nf - 1 + leaf_h
+
+def header_rows():
+    """(depth, y0, height) per factor, outermost on top."""
+    return [(d, 0, leaf_h) if d == nf - 1 else (d, top - d - 1, 1) for d in range(nf)]
+```
+
+- `leaves`가 계층 순서로 정렬한 x 순서를 한 번에 정합니다. 아래의 모든 그림은
+  칸 *i*를 x = *i*에 놓습니다. 순서형 범주로 만든 구간은 알파벳 순이 아니라 범주
+  순서대로 정렬됩니다.
+- 행이 하나도 없는 칸은 위치를 받지 못합니다. 빈 칸도 보여야 한다면(400 h를 넘겨
+  돌아 본 적이 없는 챔버 등) 5단계의 격자에서 n = 0으로 추가합니다.
+- `spans(d)`는 앞의 d + 1 단계가 같은 인접 칸들의 묶음마다 헤더 칸 하나를
+  돌려줍니다. 그래서 교차 인자는 하나로 합쳐지지 않고 (바깥, 안쪽) 쌍마다 칸을
+  하나씩 받습니다.
+- 헤더 줄 높이는 데이터 단위입니다. 바깥 인자마다 1, 칸 줄은 범위와 n을 담느라
+  1.6입니다.
+
 ## Plotly — 기본 레시피
 
-대응 방식:
-- **바깥 인자 → 서브플롯 열.** 열 제목이 위에 붙습니다.
-- **안쪽 인자와 구간 → 2단 `multicategory` x축.** 라벨이 JMP처럼 그림 아래에 층층이 쌓입니다.
-- **응답 → 행.**
-
-Plotly의 multicategory 축은 정확히 두 단계만 담으므로, 세 번째 단계는 열로
-보내야 합니다.
+배치:
+- **헤더 → 1행**, 빈 서브플롯입니다. 헤더 칸은 그 서브플롯의 데이터 단위로 그린 도형과 주석이라, 폭이 바뀌어도 자기 칸 위에 머뭅니다.
+- **칸 → 공유 x축의 범주 하나씩**, 헤더 순서대로. 라벨은 헤더가 맡으므로 눈금 라벨은 끕니다.
+- **응답 → 2행부터**, 행마다 자기 y축.
 
 ```python
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-outer, inner, binned = "line", "chamber", "pm_bin"
-plot_df = used.sort_values([outer, inner, binned]).copy()   # 축 순서 = 처음 등장한 순서
-n_leaf = plot_df.groupby([outer, inner, binned], observed=True)[outer].transform("size")
-plot_df["leaf"] = plot_df[binned].astype(str) + "<br>n=" + n_leaf.astype(str)
+BASE, ACCENT, INK = "#0072B2", "#E69F00", "#262626"    # Okabe-Ito 파랑 / 주황; 중립 잉크색
+fig = make_subplots(rows=1 + len(responses), cols=1, shared_xaxes=True, vertical_spacing=0.02,
+                    row_heights=[32 * top] + [300] * len(responses))
+leaf_notes, name_notes = [], []        # 좁은 화면용 라벨을 바꿀 주석 번호
+for d, y0, h in header_rows():         # 1행: 헤더, 그 서브플롯의 데이터 단위로 그림
+    leaf, f = d == nf - 1, factors[d]
+    for s in spans(d).itertuples():
+        fig.add_shape(type="rect", xref="x", yref="y", line_width=0, layer="below",
+                      x0=s.x0 - 0.47, x1=s.x1 + 0.47, y0=y0 + 0.05, y1=y0 + h - 0.05,
+                      fillcolor="#e4e4e4" if d == 0 else "#f0f0f0")
+        text = str(s.label)
+        if leaf:
+            text += f"<br><span style='font-size:10px;color:#666'>n={leaves['n'][s.x0]}</span>"
+            leaf_notes.append(len(fig.layout.annotations))
+        fig.add_annotation(xref="x", yref="y", x=(s.x0 + s.x1) / 2, y=y0 + h / 2, text=text,
+                           showarrow=False, font=dict(size=12, color="#1a1a1a"))
+    name_notes.append(len(fig.layout.annotations))
+    fig.add_annotation(xref="paper", yref="y", x=0, y=y0 + h / 2, xanchor="right", xshift=-8,
+                       text=names[f], showarrow=False, font=dict(size=12, color="#666"))
+fig.update_yaxes(range=[0, top], visible=False, fixedrange=True, row=1, col=1)
 
-outer_levels = list(plot_df[outer].unique())
-BASE, ACCENT, INK = "#0072B2", "#E69F00", "#262626"   # Okabe-Ito 파랑 / 주황; 중립 잉크색
-fig = make_subplots(rows=len(responses), cols=len(outer_levels),
-                    shared_yaxes=True, shared_xaxes=True,
-                    column_titles=[f"{outer} = {lvl}" for lvl in outer_levels],
-                    horizontal_spacing=0.02, vertical_spacing=0.06)
-for r, resp in enumerate(responses, start=1):
-    flag = (plot_df.groupby([outer, inner, binned], observed=True)[resp]
-                   .transform(beyond_whiskers, method="hazen"))   # Plotly 자체 규칙
-    for c, lvl in enumerate(outer_levels, start=1):
-        in_col = (plot_df[outer] == lvl).to_numpy()
-        sub = plot_df[in_col]
-        x = [sub[inner].astype(str), sub["leaf"]]             # 2단 축
-        fig.add_trace(go.Box(                                  # 1. 모든 점, 박스는 숨김
-            x=x, y=sub[resp], showlegend=False, hoveron="points",
-            boxpoints="all", jitter=0.6, pointpos=0,
-            line=dict(width=0), fillcolor="rgba(0,0,0,0)",
-            selectedpoints=np.flatnonzero(flag[in_col].to_numpy()),
-            selected=dict(marker=dict(color=ACCENT, size=8, opacity=0.95)),
-            unselected=dict(marker=dict(color=BASE, size=5, opacity=0.45)),
-        ), row=r, col=c)
-        for color, width in [("rgba(255,255,255,0.9)", 3), (INK, 1.1)]:   # 2. 헤일로, 3. 맨 위의 박스
-            fig.add_trace(go.Box(
-                x=x, y=sub[resp], showlegend=False, hoveron="boxes",
-                boxpoints="outliers", marker=dict(opacity=0),  # 수염은 1.5×IQR에서 멈춤
-                line=dict(color=color, width=width), fillcolor="rgba(0,0,0,0)",
-                hoverinfo="skip" if color != INK else None,
-            ), row=r, col=c)
-    fig.update_yaxes(title_text=resp, row=r, col=1)          # 축 제목이 응답 이름을 밝힘
-fig.update_xaxes(type="multicategory", fixedrange=True)   # 끌면 y만 확대·축소
-fig.update_layout(template="plotly_white", height=320 * len(responses) + 80,
-                  boxmode="overlay",
-                  title=f"{' / '.join(responses)} by {outer} › {inner} › {binned}"
-                        "<br><sup>dark box over the points · orange = beyond the 1.5×IQR whiskers</sup>")
-fig.write_html("multi_vari.html", include_plotlyjs="cdn")
+bounds = {d: spans(d)["x1"].to_numpy()[:-1] + 0.5 for d in range(nf - 1)}
+for r, resp in enumerate(responses, start=2):                    # 2행부터: 응답마다 한 행
+    flag = plot_df.groupby("path")[resp].transform(beyond_whiskers, method="hazen")  # Plotly의 규칙
+    fig.add_trace(go.Box(                                        # 1. 모든 점, 박스는 숨김
+        x=plot_df["path"], y=plot_df[resp], showlegend=False, hoveron="points",
+        boxpoints="all", jitter=0.6, pointpos=0, line=dict(width=0), fillcolor="rgba(0,0,0,0)",
+        selectedpoints=np.flatnonzero(flag.to_numpy()),
+        selected=dict(marker=dict(color=ACCENT, size=8, opacity=0.95)),
+        unselected=dict(marker=dict(color=BASE, size=5, opacity=0.45))), row=r, col=1)
+    boxed = plot_df[plot_df["n"] >= 5]                           # 5 미만은 점만
+    for color, width in [("rgba(255,255,255,0.9)", 3), (INK, 1.1)]:   # 2. 헤일로, 3. 맨 위에 박스
+        fig.add_trace(go.Box(
+            x=boxed["path"], y=boxed[resp], showlegend=False, hoveron="boxes",
+            boxpoints="outliers", marker=dict(opacity=0), line=dict(color=color, width=width),
+            fillcolor="rgba(0,0,0,0)", hoverinfo="skip" if color != INK else None), row=r, col=1)
+    for d, xs in bounds.items():                                 # 바깥 경계는 진하게, 안쪽은 옅게
+        for b in xs:
+            fig.add_shape(type="line", xref="x", yref=f"y{r} domain", x0=b, x1=b, y0=0, y1=1,
+                          layer="below", line=dict(color="#a8a8a8" if d == 0 else "#e0e0e0",
+                                                   width=1.5 if d == 0 else 1))
+    fig.update_yaxes(title_text=resp, row=r, col=1)
+
+fig.update_xaxes(type="category", categoryorder="array", categoryarray=order,
+                 range=[-0.5, len(order) - 0.5], fixedrange=True,   # 끌면 y만 바뀜
+                 showticklabels=False, showgrid=False)
+note = "dark box over the points · orange = beyond the 1.5×IQR whiskers"
+fig.update_layout(template="plotly_white", boxmode="overlay",
+                  height=32 * top + 300 * len(responses) + 110, margin=dict(l=110, r=10, t=70, b=20),
+                  title=dict(text=f"{' / '.join(responses)} by {' › '.join(factors)}<br><sup>{note}</sup>",
+                             yref="container", y=1, yanchor="top", pad=dict(t=10)))
+
+# 좁은 화면(< 560 px): 칸이 범위를 쓰기에 좁으므로 1, 2, 3과 그 아래 n을 보이고,
+# 범위는 제목에 풀어 씁니다. 제목과 인자 이름은 줄을 바꿉니다.
+idx = leaf_notes + name_notes
+wide = [fig.layout.annotations[i].text for i in idx]
+narrow = ([f"{labels.index(str(leaves[factors[-1]][i])) + 1}<br>"
+           f"<span style='font-size:10px;color:#666'>{leaves['n'][i]}</span>" for i in range(len(order))]
+          + [names[f].replace(" ", "<br>", 1) for f in factors])
+legend = " · ".join(f"{k + 1} = {lab}" for k, lab in enumerate(labels))
+titles = [fig.layout.title.text,
+          f"{' / '.join(responses)}<br>by {' › '.join(factors)}"
+          f"<br><sup>{note.replace(' · ', '<br>')}<br>{names[factors[-1]]}: {legend}</sup>"]
+post = f"""
+const gd = document.getElementById('{{plot_id}}'), idx = {idx}, text = [{wide!r}, {narrow!r}];
+const titles = {titles!r};
+let mode = -1;
+function fit() {{
+  const m = gd.clientWidth < 560 ? 1 : 0;
+  if (m === mode) return;
+  mode = m;
+  const u = {{'title.text': titles[m], 'title.font.size': m ? 14 : 17,
+             'margin.l': m ? 72 : 110, 'margin.t': m ? 112 : 70}};
+  idx.forEach((k, i) => u[`annotations[${{k}}].text`] = text[m][i]);
+  Plotly.relayout(gd, u);
+}}
+fit(); window.addEventListener('resize', fit);
+"""
+html = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js를 파일 안에
+                   config={"responsive": True, "displaylogo": False})
+viewport = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
+            "<style>@media (max-width: 560px) {.modebar-container {display: none}}</style>")
+with open("multi_vari.html", "w", encoding="utf-8") as fh:   # 이 태그가 없으면 휴대폰이 페이지를 축소함
+    fh.write(html.replace("<head>", "<head>" + viewport, 1))
 ```
 
-- `shared_yaxes=True`는 응답 행 안에서만 y축을 공유하므로 응답마다 자기
-  눈금을 유지합니다. `shared_xaxes=True`는 칸 라벨을 맨 아래 행에 한 번만
-  표시합니다.
-- n은 칸 라벨에 넣어 호버 없이도 보이게 합니다. 호버에는 Plotly가 자체
-  계산한 사분위수가 나오니, 위의 표와 맞추는 방법을 참고합니다.
-- 패널마다 trace가 세 개이고, 나중 trace가 위에 그려집니다. 첫째는 박스를 숨긴
-  점 trace, 둘째는 넓은 흰색 박스(헤일로), 셋째는 잉크색 박스입니다.
-- 박스 trace는 마커를 보이지 않게 한 채 `boxpoints="outliers"`를 유지합니다.
+- 범주 축에서 범주 *i*는 x = *i*에 놓입니다. 칸 x0..x1을 덮는 헤더 칸은
+  x0 − 0.5부터 x1 + 0.5까지이고, 틈을 두려고 조금 안쪽으로 그립니다.
+- n은 각 칸 헤더의 범위 아래에 있어 호버하지 않아도 보입니다. 박스에 호버하면
+  칸 경로와 Plotly 자체 사분위수가 나옵니다. 표와 맞추는 문제는 위의 설명을
+  보세요.
+- 응답 행마다 트레이스가 셋이고, 나중 트레이스가 위에 그려집니다. 첫째는 박스를
+  숨긴 채 점을 담고, 둘째는 넓은 흰 박스(헤일로), 셋째가 잉크색 박스입니다.
+  n < 5인 칸은 점만 그립니다.
+- 박스 트레이스는 `boxpoints="outliers"`에 보이지 않는 마커를 씁니다.
   `boxpoints=False`로 두면 Plotly가 수염을 최솟값과 최댓값까지 늘립니다.
-- 점 trace에서 강조할 점에만 다른 색과 크기를 주는 방법이 `selectedpoints`
-  입니다. Plotly는 multicategory 축에서 미리 계산한 박스를 받지 못하므로, 강조
-  대상은 표의 규칙이 아니라 Plotly의 규칙(`"hazen"`)으로 고릅니다.
-- 값 축의 확대·축소는 켜 둡니다. 범주 x축에 `fixedrange=True`를 주면 끌어서
-  확대할 때 y만 바뀌고, `shared_yaxes`가 같은 행의 패널에 함께 적용합니다.
-  더블클릭하면 처음 범위로 돌아갑니다.
-- 극단값 몇 개 때문에 패널이 납작해지면, 그 행의 처음 y 범위를 강건한 분위수로
+- 점 트레이스는 `selectedpoints`로 강조할 점에 다른 색과 크기를 줍니다. 강조는
+  Plotly의 규칙(`"hazen"`)으로 골라서, 강조한 점이 수염 안에 놓이지 않습니다.
+- 값 축의 확대·축소는 켜 둡니다. x에 `fixedrange=True`를 주면 끌어도 y만 바뀌어
+  헤더가 박스에서 어긋나지 않고, 헤더 행은 양방향으로 고정됩니다. 더블클릭이나
+  두 번 탭하면 처음 범위로 돌아갑니다.
+- 극단값 몇 개가 패널을 납작하게 만들면, 그 행의 처음 y 범위를 강건한 분위수로
   정하고(`fig.update_yaxes(range=[lo, hi], row=r)`) 범위 밖 점이 몇 개인지
-  캡션에 적습니다. Plotly는 현재 범위 밖 점을 아무 표시 없이 잘라 내므로, 그
-  점들은 축소해야 보입니다.
-- 안쪽 인자가 교차 구조여도 레시피는 같습니다. 같은 챔버가 모든 열에
-  나온다는 점을 캡션에 적습니다.
+  캡션에 적습니다. Plotly는 현재 범위 밖의 점을 흔적 없이 빼므로, 읽는 사람이
+  축소해야 보입니다.
+- **네트워크 없이 열리는 파일 하나.** `include_plotlyjs=True`는 plotly.js(~4.8 MB)를
+  파일 안에 넣습니다. `"cdn"`으로 두면 파일은 ~200 KB지만 열 때 plotly.js를
+  내려받습니다. 그러면 외부 스크립트를 막는 뷰어(많은 채팅·파일 미리보기 앱)나
+  네트워크가 없는 기기에서는 빈 페이지나 "Script error"가 뜹니다. `"cdn"`은 웹
+  호스트에서 서비스하고 일반 브라우저로 여는 페이지에만 씁니다.
+- **큰 파일 미리보기.** 일부 미리보기, 특히 휴대폰 앱은 수 MB짜리 HTML 파일을
+  그리지 않고 소스 코드로 보여 줍니다. 처음 볼 때는 PNG를 보내고, 인터랙티브
+  버전은 읽는 사람의 브라우저가 열 수 있는 곳에 HTML을 올려 둡니다.
+- **휴대폰.** viewport 태그가 없으면 휴대폰이 페이지 전체를 축소합니다. 560 px
+  미만에서는 `post_script`가 칸 라벨을 1, 2, 3과 그 아래 n으로 바꾸고, 범위는
+  제목에 풀어 씁니다. 제목과 인자 이름도 줄을 바꿉니다. 도구 막대는 제목을
+  가리므로 그 폭에서는 숨깁니다.
+- 교차된 안쪽 인자도 레시피는 같습니다. 같은 챔버 이름이 모든 라인 아래에
+  나오므로 캡션에 밝힙니다.
 
-## 정적 그림 — seaborn
+## 정적 그림 — matplotlib
 
-결과물이 반드시 정적 이미지여야 할 때만 씁니다.
+결과물이 꼭 정적 이미지여야 할 때만 씁니다. 위 헤더 배치의 `leaves`, `spans()`,
+`header_rows()`를 그대로 씁니다.
 
 ```python
-import seaborn as sns
-
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
+from matplotlib.patches import Rectangle
 
 BASE, ACCENT = "#0072B2", "#E69F00"
-long = long.sort_values(["line", "chamber", "pm_bin"])   # 패널과 축 순서
-long["leaf"] = long["chamber"].astype(str) + "\n" + long["pm_bin"].astype(str)
-long["outside"] = (long.groupby(["response", *factors], observed=True)["value"]
-                       .transform(beyond_whiskers, method="linear"))  # matplotlib 규칙
 halo = [pe.withStroke(linewidth=2.8, foreground="white")]
 ink = dict(color="0.15", linewidth=1.0, path_effects=halo)
+rng = np.random.default_rng(0)                       # 지터 고정, 다시 돌려도 같게
 
-def layers(data, **kw):                    # 점을 먼저, 그 위에 박스
-    ax, order = plt.gca(), list(data["leaf"].unique())
-    for outside, color, size, alpha, z in [(False, BASE, 4, 0.45, 1), (True, ACCENT, 6, 0.95, 2)]:
-        sns.stripplot(data=data[data["outside"] == outside], x="leaf", y="value",
-                      order=order, color=color, size=size, alpha=alpha,
-                      jitter=0.25, zorder=z, ax=ax)
-    sns.boxplot(data=data, x="leaf", y="value", order=order, width=0.55, fill=False,
-                showfliers=False, boxprops=ink, whiskerprops=ink, capprops=ink,
-                medianprops={**ink, "linewidth": 1.8}, zorder=3, ax=ax)
+fig, axes = plt.subplots(1 + len(responses), 1, sharex=True,
+                         figsize=(max(6, 0.7 * len(order) + 1.6), 0.3 * top + 2.6 * len(responses)),
+                         gridspec_kw=dict(height_ratios=[0.3 * top] + [2.6] * len(responses), hspace=0.05))
+hax = axes[0]                                        # 헤더: x를 공유하는 별도 축
+hax.set(xlim=(-0.5, len(order) - 0.5), ylim=(0, top))
+hax.axis("off")
+for d, y0, h in header_rows():
+    leaf = d == nf - 1
+    for s in spans(d).itertuples():
+        hax.add_patch(Rectangle((s.x0 - 0.47, y0 + 0.05), s.x1 - s.x0 + 0.94, h - 0.1,
+                                facecolor="0.89" if d == 0 else "0.94", edgecolor="none"))
+        mid = (s.x0 + s.x1) / 2
+        hax.text(mid, y0 + h / 2 + (0.22 if leaf else 0), str(s.label),
+                 ha="center", va="center", fontsize=9)
+        if leaf:
+            hax.text(mid, y0 + h / 2 - 0.38, f"n={leaves['n'][s.x0]}",
+                     ha="center", va="center", fontsize=7.5, color="0.4")
+    hax.annotate(names[factors[d]], (-0.5, y0 + h / 2), xytext=(-6, 0), textcoords="offset points",
+                 ha="right", va="center", fontsize=9, color="0.4", annotation_clip=False)
 
-g = sns.FacetGrid(long, row="response", col="line",
-                  sharex=False, sharey="row",          # 라인마다 자기 챔버만 표시
-                  height=3.2, aspect=1.4)
-g.map_dataframe(layers)
-g.set_titles("{row_name} | {col_var} = {col_name}")
-g.set_axis_labels("", "value")
-g.savefig("multi_vari.png", dpi=300, bbox_inches="tight")
+boxed = list(leaves.index[leaves["n"] >= 5])         # 5 미만은 점만
+for ax, resp in zip(axes[1:], responses):
+    vals = [plot_df.loc[plot_df["path"] == p, resp].to_numpy() for p in order]
+    for x, v in enumerate(vals):                     # 1. 모든 점; 수염 밖은 강조색
+        out = beyond_whiskers(v, method="linear")    # matplotlib의 분위수 규칙
+        jx = x + rng.uniform(-0.22, 0.22, len(v))
+        ax.scatter(jx[~out], v[~out], s=14, color=BASE, alpha=0.45, linewidths=0, zorder=1)
+        ax.scatter(jx[out], v[out], s=26, color=ACCENT, alpha=0.95, linewidths=0, zorder=2)
+    ax.boxplot([vals[x] for x in boxed], positions=boxed, widths=0.55, showfliers=False,
+               manage_ticks=False, boxprops=ink, whiskerprops=ink, capprops=ink,
+               medianprops={**ink, "linewidth": 1.8}, zorder=3)   # 2. 맨 위에 박스, 헤일로와 함께
+    for d in range(nf - 1):                          # 바깥 경계는 진하게, 안쪽은 옅게
+        for b in spans(d)["x1"].to_numpy()[:-1] + 0.5:
+            ax.axvline(b, color="0.66" if d == 0 else "0.88", linewidth=1.2 if d == 0 else 0.8, zorder=0)
+    ax.set_ylabel(resp)
+    ax.tick_params(axis="x", bottom=False, labelbottom=False)
+    ax.grid(axis="y", color="0.93", zorder=0)
+    ax.spines[["top", "right"]].set_visible(False)
+hax.set_title(f"{' / '.join(responses)} by {' › '.join(factors)}", loc="left", fontsize=11, pad=4)
+fig.align_ylabels(axes[1:])
+fig.savefig("multi_vari.png", dpi=200, bbox_inches="tight")
 ```
 
-- `sharex=False`는 중첩된 챔버를 자기 라인 안에만 둡니다. 교차 인자라면
-  `sharex=True`를 씁니다.
-- 칸마다 x 위치가 하나씩이고, 라벨은 챔버 아래에 구간을 적습니다. 박스에
-  hue 색이 필요 없으므로 색은 점과 강조색에만 씁니다.
-- `zorder=3`이 박스 선을 점 위로 올립니다. 흰색 `path_effects` 선이 박스를
-  읽히게 하는 헤일로입니다.
-- `showfliers=False`는 matplotlib 자체의 이상값 표시를 끕니다. strip 층이 이미
-  모든 점을 그리기 때문입니다.
-- `order`는 명시적으로 넘깁니다. 어떤 패널에서 한 칸에 이상값이 없으면, 순서를
-  지정하지 않은 두 번째 `stripplot`이 점을 엉뚱한 박스로 옮겨 그립니다.
-- PNG는 축을 다시 조정할 수 없습니다. 극단값 몇 개 때문에 패널이 납작해지면 그
-  행의 범위를 직접 정하고(강건한 분위수로 `ax.set_ylim`), 범위 밖 점의 개수를
-  캡션에 적습니다. 읽는 사람이 축을 조정해야 하면 Plotly나 HTML 판도 함께
-  냅니다.
-- 박스는 matplotlib의 분위수 규칙을 따릅니다. 숫자는 그림이 아니라 `stats`
-  표에서 보고합니다.
+- 헤더는 패널과 x를 공유하는 별도 축이라, 그림 크기가 바뀌어도 헤더 칸이 박스와
+  맞습니다. 범위 라벨이 붙지 않도록 그림 폭을 칸당 ~0.7 in로 잡습니다.
+- 점을 먼저 깔고(`zorder` 1, 2) 박스를 맨 위에 그립니다(`zorder=3`). 흰
+  `path_effects` 선이 헤일로입니다.
+- 산점도가 이미 모든 점을 그리므로 `showfliers=False`로 matplotlib 자체 이상점
+  표시를 숨깁니다. 강조는 matplotlib의 규칙(`"linear"`)으로 고릅니다.
+- `manage_ticks=False`는 `boxplot`이 x축 라벨을 바꾸지 못하게 합니다. 라벨은
+  헤더가 맡습니다.
+- PNG는 범위를 바꿀 수 없습니다. 극단값 몇 개가 패널을 납작하게 만들면 그 행의
+  범위를 직접 정하고(강건한 분위수로 `ax.set_ylim`) 범위 밖 점의 수를 캡션에
+  적습니다. 읽는 사람이 범위를 바꿔 봐야 한다면 Plotly나 HTML 버전도 함께
+  넘깁니다.
+- 박스는 matplotlib의 분위수 규칙을 씁니다. 숫자는 그림이 아니라 `stats` 표에서
+  가져와 보고합니다.
 
-## 계층 헤더 HTML — 레이아웃 자체가 중요할 때
+## 직접 만든 HTML — 범위 직접 입력과 구간 경계 편집
 
-Plotly 대신 직접 만든 페이지가 필요한 경우가 있습니다:
-- 계층이 그림 위에서 위→아래로 읽혀야 할 때(JMP Graph Builder의 Group X 배치, 또는 화이트보드에 스케치한 배치);
-- 라벨 세 단계 이상을 한 띠에 넣어야 할 때;
+계층 헤더, 값 축 확대·축소, 휴대폰 배치는 Plotly 레시피로 이미 됩니다. 직접
+만든 페이지는 Plotly로 안 되는 것이 필요할 때만 만듭니다:
+- y 범위를 숫자로 입력하거나 버튼으로 단계별로 확대·축소하고, 범위 밖 점을 패널
+  가장자리에 개수와 함께 표시해야 할 때;
 - 독자가 구간 경계를 직접 바꿔 봐야 할 때;
-- 휴대폰에서도 보여야 할 때.
+- 시스템 설정을 따르는 어두운 테마가 필요할 때.
 
 이때는 과제마다 자체 완결형 HTML 페이지를 생성하고(스타일은 `rca-reporting.md`
 § 7b), 템플릿을 번들하지 않습니다. 레이아웃 규약:
 
-- **헤더.** 인자마다 그림 위에 한 줄씩, 가장 바깥 인자부터 두고, 인자 이름은
-  왼쪽 라벨 열에 씁니다. 각 헤더 라벨은 자식들의 폭을 정확히 덮고, 칸 폭 =
+- **헤더.** 라이브러리 레시피와 같은 헤더입니다(위의 헤더 배치). 인자마다 그림
+  위에 한 줄씩, 가장 바깥 인자부터 두고, 인자 이름은 왼쪽 라벨 열에 씁니다. 각 헤더 라벨은 자식들의 폭을 정확히 덮고, 칸 폭 =
   그림 폭 ÷ 칸 수입니다. 칸 줄에는 "범위1"만이 아니라 구간 범위(`≤ 200`,
   `200–400`, `> 400`)를 씁니다.
 - **점을 먼저, 박스는 그 위에.** 모든 원자료 점을 먼저 박스 폭에 흩뿌려 반지름
@@ -472,6 +590,8 @@ px.scatter(used.assign(group=np.where(suspect, "C22 > 400h", "other")),
 | 교차 인자를 중첩으로 그림 | 한 챔버가 여러 열로 쪼개져 다른 단위처럼 읽힘 | 교차표 확인(3단계) |
 | 중복 단위 | n이 부풀고 박스가 좁아짐 | 단위 키로 중복 제거; 행 수 전후 보고 |
 | 점 없이 박스만 그림 | n, 빈 구간, 뭉침, 두 번째 봉우리가 사라짐 | 모든 점을 그림(그리기 규칙) |
+| 수준을 눈금 라벨이나 패널 제목으로만 적음 | 읽는 사람이 박스마다 경로를 맞춰 봐야 하고, 세 번째 단계는 들어갈 자리가 없음 | 그림 위에 쌓은 헤더(헤더 배치) |
+| 헤더 칸을 박스와 따로 배치함 | 정렬하거나 칸이 빠지면 라벨이 엉뚱한 박스 위에 놓임 | `leaves` 표 하나로 둘 다 그림 |
 | 같은 색 박스 위에 점을 덮어 그림 | 점이 빽빽하면 박스와 중앙값이 묻힘 | 점을 먼저, 박스는 위에 대비되는 잉크색과 헤일로로 |
 | 상호작용 차트에서 값 축을 고정함 | 빽빽한 칸이나 꼬리를 다시 그리지 않고는 볼 수 없음 | 값 축은 확대·축소할 수 있게 두고, 범주 축만 고정 |
 | 박스와 다른 분위수 규칙으로 강조 대상을 고름 | 강조한 점이 수염 안에 놓임 | 그리는 도구의 규칙으로 고름(그리기 규칙 표) |
@@ -490,6 +610,6 @@ px.scatter(used.assign(group=np.where(suspect, "C22 > 400h", "other")),
 | 인자 조인 | Tables > Join, 또는 Virtual Join | `pd.merge(..., validate="many_to_one")` |
 | 중첩 vs 교차 | Tabulate | `pd.crosstab` |
 | 연속형 인자 구간화 | Cols > Utilities > Make Binning Formula | `pd.cut`, `pd.qcut` |
-| 그리기 | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder의 Group X | 위의 Plotly 레시피 |
+| 그리기 | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder의 Group X | 위의 Plotly 또는 matplotlib 레시피(계층 헤더) |
 | 분산성분 | Variability Chart > Variance Components | `smf.mixedlm` |
 | 검정 | Fit Model; Fit Y by X > Compare Means | `smf.ols` + `anova_lm`, `pairwise_tukeyhsd` |

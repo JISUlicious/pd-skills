@@ -168,16 +168,21 @@ RCA 사전 조건:
 
 **한 파일. `.html`. 자체 완결적.**
 
-- 단일 `<html>` 문서. 외부 CSS 없음, Plotly CDN 외 외부 JS 없음.
+- 단일 `<html>` 문서. 외부 CSS·JS 없음: plotly.js를 파일 안에 넣어, 오프라인에서도,
+  외부 스크립트를 막는 뷰어에서도 보고서가 열리게 합니다(그렇지 않으면 많은
+  채팅·파일 미리보기 앱에서 차트가 비거나 "Script error"가 뜹니다).
 - 인라인 `<style>` 블록에 아래 CSS를 그대로 삽입(팔레트는 브랜드 지침이
   있을 때만 조정).
-- Plotly 그림은 `fig.to_html(include_plotlyjs="cdn", full_html=False)`로
-  임베드 — 첫 그림에서만 CDN 로드, 이후 그림은 `include_plotlyjs=False`.
+- Plotly 그림은 `fig.to_html(include_plotlyjs=True, full_html=False)`로
+  임베드 — 첫 그림에 plotly.js(~4.8 MB)가 들어가고, 이후 그림은
+  `include_plotlyjs=False`.
 - Matplotlib 폴백 플롯: base64 `<img src="data:image/png;base64,…">`.
 - Plotly 외 JavaScript 사용 금지. Plotly가 실행되지 않아도 수치 + 표는
   그대로 보이도록 우아하게 저하됨.
-- 파일 크기 목표: 500 KB 미만. 초과 시 무거운 플롯은 `_appendix.html`로
-  분리하고 § 부록에서 링크.
+- 일부 미리보기, 특히 휴대폰 앱은 수 MB짜리 HTML 파일을 소스 코드로 보여
+  줍니다. 핵심 차트의 PNG를 함께 보내거나 페이지를 올려 둡니다.
+- 파일 크기 목표: plotly.js를 빼고 500 KB 미만. 초과 시 무거운 플롯은
+  `_appendix.html`(plotly.js를 따로 포함)로 분리하고 § 부록에서 링크.
 
 ### CSS 블록 — 그대로 사용
 
@@ -278,8 +283,8 @@ payload = {
     "cannot_rule_out": ["공급자 자재 드리프트 (로트별 데이터 없음)", ...],
 }
 
-# 2. Plotly 프래그먼트 렌더링 (CDN은 첫 프래그먼트에만 로드)
-fig1_html = fig_metric_over_time.to_html(include_plotlyjs="cdn",  full_html=False)
+# 2. Plotly 프래그먼트 렌더링 (plotly.js는 첫 프래그먼트에만 포함)
+fig1_html = fig_metric_over_time.to_html(include_plotlyjs=True,  full_html=False)
 fig2_html = fig_quintile_bar.to_html(include_plotlyjs=False, full_html=False)
 
 # 3. f-string 템플릿으로 파일 조립. 구조는 위 요소 매핑 표를 그대로 따르세요.
@@ -344,9 +349,9 @@ print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 - [ ] TL;DR의 수치가 본문의 수치와 정확히 일치
 - [ ] 모든 표가 실제 `<table>` — 표를 이미지로 렌더한 플롯 금지
 - [ ] `<details>` 접기는 데이터 & 방법 + 부록에만 적용
-- [ ] Plotly `include_plotlyjs="cdn"`은 첫 그림만
+- [ ] plotly.js는 한 번만 포함: 첫 그림은 `include_plotlyjs=True`, 이후는 `False`; CDN 쓰지 않음
 - [ ] `<img src>` 나 `<a href>`에 절대 경로 사용 금지 (base64 또는 상대경로)
-- [ ] 파일 크기 500 KB 미만
+- [ ] 파일 크기는 plotly.js를 빼고 500 KB 미만
 
 ### 세 가지 실패 모드 (HTML 전용)
 

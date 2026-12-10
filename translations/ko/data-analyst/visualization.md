@@ -137,11 +137,11 @@ fig.show()
 
 ### 인자 계층별 중첩 박스플롯 (멀티바리 차트)
 
-응답 하나를 중첩된 인자로 나누고, 가장 안쪽 칸마다 박스를 하나씩 그린 뒤
-수준을 축 라벨로 층층이 쌓는 차트입니다. 멀티바리 차트(multi-vari chart)라고
-하며, JMP에서는 Variability Chart라고 부릅니다. 변동이 계층의 *어느 단계*에
-있는지 볼 때 씁니다. 예를 들면 라인 › 챔버 › PM 후 경과 시간 범위입니다.
-두 단계까지는 Plotly의 `multicategory` 축에 들어갑니다:
+응답 하나를 중첩된 인자로 나누고, 칸(가장 안쪽 수준 조합)마다 박스를 하나씩
+그리는 차트입니다. 멀티바리 차트(multi-vari chart)라고 하며, JMP에서는
+Variability Chart라고 부릅니다. 변동이 계층의 *어느 단계*에 있는지 볼 때
+씁니다. 예를 들면 라인 › 챔버 › PM 후 경과 시간 범위입니다. 빠르게 훑어볼
+때는 두 단계까지 Plotly의 `multicategory` 축에 들어갑니다:
 
 ```python
 d = df.sort_values(["chamber", "pm_bin"])          # 축 순서 = 처음 등장한 순서
@@ -158,9 +158,12 @@ fig.update_xaxes(type="multicategory", fixedrange=True)   # 끌면 y만 확대·
 fig.show()
 ```
 
-세 번째 단계, 아래로 쌓는 두 번째 응답, n 라벨, JMP와 맞는 분위수, 수염 밖
-점의 강조색, 연속형 인자 구간화, 그리고 차트가 암시한 것을 확인하는 검정은
-`multi-vari-chart.md`를 읽습니다.
+이렇게 하면 수준이 그림 아래에 놓입니다. 남에게 넘기는 차트는 그림 위에 쌓은
+헤더를 씁니다. 인자마다 한 줄씩, 단계 수에 제한 없이, 칸마다 구간 범위와 n을
+적고, 휴대폰 배치도 갖춥니다. `multi-vari-chart.md`에 Plotly와 matplotlib
+레시피가 있습니다. 아래로 쌓는 두 번째 응답, JMP와 맞는 분위수, 수염 밖 점의
+강조색, 연속형 인자 구간화, 차트가 암시한 것을 확인하는 검정도 그 문서에
+있습니다.
 
 ### 상관관계 히트맵 (sns.heatmap 대체)
 
@@ -233,8 +236,9 @@ fig.show()
 ### 저장 / 공유
 
 ```python
-# 자체 완결형 HTML — 모든 브라우저에서 작동, 데이터 포함
-fig.write_html("/tmp/chart.html", include_plotlyjs="cdn")
+# 자체 완결형 HTML: plotly.js(~4.8 MB)를 안에 넣어, 오프라인에서도, 외부 스크립트를
+# 막는 뷰어에서도 열립니다. "cdn"은 파일이 작지만 둘 다 필요합니다.
+fig.write_html("/tmp/chart.html", include_plotlyjs=True)
 
 # 정적 내보내기 (`kaleido` 필요 — `uv pip install kaleido`)
 fig.write_image("/tmp/chart.png", width=1200, height=700, scale=2)
@@ -307,7 +311,7 @@ fig.add_trace(go.Scatter(x=df["ad_spend"], y=df["revenue"], mode="markers",
 
 fig.update_layout(height=900, width=1600, showlegend=False,
                   title_text="Executive Dashboard — Q1 2024", title_x=0.5)
-fig.write_html("/tmp/dashboard.html", include_plotlyjs="cdn")
+fig.write_html("/tmp/dashboard.html", include_plotlyjs=True)
 fig.show()
 ```
 
@@ -441,7 +445,12 @@ def format_yaxis_pct(ax):
   Plotly의 `plotly_white` 템플릿은 대부분의 기본 장식을 제거합니다.
 - **접근성:** 색맹 친화적 팔레트(`px.colors.qualitative.Safe`, Plotly의 "Viridis",
   또는 seaborn "colorblind")를 사용합니다. 빨강/녹색만 사용하는 것은 피합니다.
-- **공유용으로 HTML 저장:** `fig.write_html(..., include_plotlyjs="cdn")`은
-  모든 브라우저에서 작동하는 50 KB 미만의 자체 완결형 파일을 생성합니다.
+- **공유용으로 HTML 저장:** `fig.write_html(..., include_plotlyjs=True)`은
+  오프라인을 포함해 어디서나 열리는 파일 하나를 씁니다(~4.8 MB, 대부분
+  plotly.js). `"cdn"`은 파일에 데이터만 남겨(흔히 50 KB 미만) 작지만, 외부
+  스크립트가 막힌 곳(많은 채팅·파일 미리보기 앱)이나 네트워크가 없는 곳에서는
+  페이지가 비어 보입니다. 웹 호스트에서 서비스하는 페이지에만 씁니다. 일부
+  미리보기, 특히 휴대폰 앱은 수 MB짜리 HTML 파일을 소스 코드로 보여 주므로,
+  PNG를 함께 보내거나 페이지를 올려 둡니다.
 - **수십 개의 `fig.show()`를 자동으로 열지 마십시오** — 대신 파일로 저장한 후
   보고서에 경로를 나열합니다.
