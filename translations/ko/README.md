@@ -24,6 +24,7 @@ translations/ko/
     ├── performance-optimization.md
     ├── visualization.md
     ├── nested-box-plot.md
+    ├── interactive-charts.md
     ├── html-svg-charts.md
     ├── discrete-numeric.md
     ├── advanced-pandas.md

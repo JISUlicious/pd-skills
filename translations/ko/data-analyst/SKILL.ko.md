@@ -60,12 +60,12 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 
 패키지를 설치할 수 없으면(예: 네트워크 접근이 없을 때) 조용히 건너뛰지 말고
 어느 단계가 막히는지 밝힙니다.
-**Plotly는 기본 시각화 라이브러리**입니다 — 노트북, 웹 앱,
-저장된 HTML 어디에서든 인터랙티브 차트가 작동하며, 이해관계자는
-인터랙티브 차트를 정적 PNG보다 훨씬 더 매력적이라고 느낍니다.
-정적 이미지가 꼭 필요한 출판용 산출물에 한해 matplotlib를 사용하세요.
-Plotly를 설치할 수 없으면 정적 PNG 대신 HTML, JS, SVG로 인터랙티브 차트를
-만드세요(`html-svg-charts.md`).
+차트는 **기본적으로 인터랙티브**합니다: 읽는 사람이 호버로 정확한 값을 보고
+값 축을 확대·축소합니다. **기본 도구는 Plotly입니다.** 상황에 따라 다른
+라이브러리나 언어, 또는 직접 만든 HTML/SVG 페이지가 필요하면 그것을 쓰되,
+차트는 `interactive-charts.md`의 인터랙티브 요건을 지켜야 합니다. matplotlib는
+결과물이 꼭 정적이어야 할 때만 쓰세요(인쇄, HTML을 넣을 수 없는 슬라이드,
+스크립트를 막는 뷰어).
 
 **pandas 3.0 호환성 주의사항:**
 - CoW(Copy-on-Write)가 항상 켜짐 — `pd.options.mode.copy_on_write` 설정
@@ -93,7 +93,8 @@ Plotly를 설치할 수 없으면 정적 PNG 대신 HTML, JS, SVG로 인터랙�
 | 기술통계, 가설 검정, A/B 테스트 | `statistical-analysis.md` |
 | Dtype, PyArrow, 메모리, 벡터화, CoW | `performance-optimization.md` |
 | Plotly(기본), Matplotlib & Seaborn(정적), 대시보드 | `visualization.md` |
-| Plotly 없는 인터랙티브 차트: 일반 JS로 SVG를 그리는 HTML 페이지 하나 | `html-svg-charts.md` |
+| 어떤 라이브러리·언어에서든 인터랙티브 차트: 모든 차트가 지킬 요건, 도구 고르기, 확인 | `interactive-charts.md` |
+| 맞는 라이브러리가 없을 때 직접 만드는 인터랙티브 차트(일반 JS로 SVG를 그리는 HTML 페이지 하나) | `html-svg-charts.md` |
 | 인자 계층별 중첩 박스플롯(JMP Variability Chart에 박스플롯을 켠 그림에 가까움), 응답 쌓기 | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable 타입, pipe | `advanced-pandas.md` |
 | VIF / 다중공선성 / 혼합 타입 결합 / 클러스터 대표 선택 | `collinearity-diagnostics.md` |
@@ -116,6 +117,7 @@ Plotly를 설치할 수 없으면 정적 PNG 대신 HTML, JS, SVG로 인터랙�
 **피처 엔지니어링**: `data-transformation.md`, `time-series.md`
 **통계 분석**: `statistical-analysis.md`, `visualization.md`
 **중첩된 인자 수준별 응답 비교 (중첩 박스플롯)**: `nested-box-plot.md`, `visualization.md`
+**Plotly 외의 라이브러리나 언어로, 또는 직접 만드는 차트**: `interactive-charts.md`, 직접 만드는 페이지는 이어서 `html-svg-charts.md`
 **피처 중요도 / 비선형 드라이버**: `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 **RCA — 변화점 / SPC / 안티패턴 / 종단 간 워크플로**: `root-cause-analysis.md`
 **RCA 공통성 (어떤 센서 / 요인이 이동했는가)**: `root-cause-analysis.md`, `rca-commonality.md`
@@ -251,10 +253,10 @@ if y.skew() > 1 and (y > 0).all():
 - RCA / 이상 / 결함 조사 질문에서는 회귀 전에 변화점 탐지 실행 — 시간상
   국소 이동에는 전역 피처 순위가 아니라 국소 원인이 필요
   (`root-cause-analysis.md` 참조)
-- **시각화는 Plotly를 기본**으로 사용 (인터랙티브 HTML, hover, zoom).
-  matplotlib/seaborn은 정적 그림이 명시적으로 요구될 때만 사용 (출판,
-  HTML 미지원 슬라이드 덱). Plotly가 없으면 HTML/SVG로 인터랙티브 차트를
-  만듦(`html-svg-charts.md`).
+- **시각화는 인터랙티브가 기본, 도구는 Plotly가 기본** (hover, zoom, 자체 완결형
+  HTML). 다른 라이브러리, 언어, 직접 만든 페이지도 `interactive-charts.md`를
+  지키면 됨. matplotlib/seaborn은 정적 그림이 명시적으로 요구될 때만 사용
+  (출판, HTML 미지원 슬라이드 덱).
 
 **절대 하지 말 것:**
 - 벡터화 대안이 있는데도 행 단위 루프

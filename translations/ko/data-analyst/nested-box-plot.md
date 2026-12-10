@@ -19,7 +19,7 @@ plot)이라고 합니다. 이 차트의 역할은 *변동이 계층의 어느 �
 - 헤더 배치 — 칸 순서와 헤더 칸
 - Plotly — 기본 레시피
 - 정적 그림 — matplotlib
-- Plotly 없이 — HTML, JS, SVG (범위 직접 입력, 구간 경계 편집)
+- 다른 라이브러리와 언어 (어떤 인터랙티브 도구든; 범위 직접 입력, 구간 경계 편집)
 - 두 번째 응답 쌓기
 - 차트가 암시한 것 확인하기 (분산성분, 중첩 모형, 칸 비교, 시간 순서)
 - 함정
@@ -77,6 +77,7 @@ plot)이라고 합니다. 이 차트의 역할은 *변동이 계층의 어느 �
 | JMP, 보고용 표, HTML/SVG 페이지 | (n+1)p, Hyndman–Fan 6형 | `"weibull"` |
 | Plotly (기본 `quartilemethod="linear"`) | np + ½, 5형 | `"hazen"` |
 | matplotlib, seaborn | 1 + (n−1)p, 7형 | `"linear"` |
+| 그 밖의 도구 | 문서에서 확인; 확실하지 않으면 `box_stats()`로 박스를 직접 그림 | `"weibull"` |
 
 Plotly 행은 n = 7, 12, 16, 23 표본에서 plotly.js가 계산한 사분위수와 대조해
 확인했습니다.
@@ -243,8 +244,8 @@ def header_rows():
 
 ## Plotly — 기본 레시피
 
-Plotly를 설치할 수 없거나 파일이 작아야 하면 HTML/SVG 레시피(`html-svg-charts.md`)를
-대신 씁니다. 같은 헤더를 그립니다.
+기본 도구는 Plotly입니다. 위의 그리기 규칙과 인터랙티브 요건을 지키면 다른
+라이브러리나 언어도 똑같이 쓸 수 있습니다(§ 다른 라이브러리와 언어).
 
 배치:
 - **헤더 → 1행**, 빈 서브플롯입니다. 헤더 칸은 그 서브플롯의 데이터 단위로 그린 도형과 주석이라, 폭이 바뀌어도 자기 칸 위에 머뭅니다.
@@ -489,23 +490,33 @@ fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 - 박스는 matplotlib의 분위수 규칙을 씁니다. 숫자는 그림이 아니라 `stats` 표에서
   가져와 보고합니다.
 
-## Plotly 없이 — HTML, JS, SVG
+## 다른 라이브러리와 언어
 
-Plotly를 쓸 수 없으면 `html-svg-charts.md`가 같은 차트를, 일반 JavaScript로 SVG를
-그리는 작은 HTML 페이지 하나로 만듭니다. 칸별 통계량, 강조 표시, 헤더 칸은
-Python이 계산하고 페이지는 그리기만 합니다. 여섯 가지 그리기 규칙을 그대로
-지킵니다:
-- `leaves`와 `spans()`로 만든 계층 헤더, 왼쪽의 인자 이름, 패널을 가로지르는 바깥
-  경계의 진한 구분선과 안쪽 경계의 옅은 구분선;
-- 모든 점을 먼저, 그 위에 `box_stats()`로 그린 박스. 그래서 박스와 강조한 점이
-  표와 같은 분위수 규칙(`"weibull"`)을 씁니다;
-- 칸에 맞게 "…"로 줄인 라벨, 호버나 탭으로 보는 전체 글자, 칸 줄이 들어가지
-  않을 때의 번호와 범례;
-- 확대·축소·이동이 되는 값 축(축 영역에서 휠이나 끌기, +, −, auto 버튼, 더블클릭으로
-  처음 범위), 범위 밖 점은 가장자리에 개수와 함께 표시;
-- 모든 점과 박스의 툴팁, 표 보기.
+도구가 바뀌어도 차트는 같고, 코드만 바뀝니다. 무엇으로 그리든 위의 여섯 가지
+그리기 규칙과 `interactive-charts.md`의 인터랙티브 요건을 지킵니다. 어느
+도구에서나 일은 같은 방식으로 나뉩니다:
+- **분석 코드에서 계산:** `leaves`, `spans()`, `header_rows()`, `box_stats()`,
+  `beyond_whiskers()`의 강조 표시. 이것을 데이터로 차트에 넘깁니다. 도구 자체의
+  분위수 규칙이 표와 다르거나 알 수 없으면, 박스를 `box_stats()`로 그리고
+  강조는 `"weibull"`로 고릅니다.
+- **헤더는 그림 위의 별도 패널**이고, 그림과 x 척도를 공유합니다. 칸마다
+  사각형 하나와 글자 하나를 칸 x0..x1 위에 그리고, 인자 이름은 왼쪽에 둡니다.
+  들어가지 않는 글자는 "…"로 줄이고, 전체 글자는 그 칸의 툴팁에 넣습니다. 칸 줄
+  셀의 툴팁에는 경로와 n도 넣습니다.
+- **패널:** 모든 점을 흩뿌려 그리고 수염 밖은 강조색으로, 그 위에 헤일로를 깐
+  박스를 그립니다. 응답마다 자기 y축을 가진 패널 하나, 바깥 경계에는 진한
+  구분선, 안쪽 경계에는 옅은 구분선.
+- **상호작용:** 확대·축소와 이동은 값 축에만, 툴팁은 점, 박스, 헤더 칸에.
 
-Plotly로 안 되는 것이 필요할 때도 이 페이지에서 시작합니다. 필요한 것만 더합니다:
+`html-svg-charts.md`는 이 모두를 작은 HTML 페이지 하나로 직접 만듭니다. Bokeh,
+Altair, D3, ECharts, R에서는 같은 부품이 그 라이브러리의 사각형, 글자, 산점,
+선 표시가 됩니다. 미리 계산한 통계량을 받는 박스 표시가 없는 라이브러리에서는
+박스를 사각형과 선으로 하나씩 그립니다.
+
+### 라이브러리로 안 되는 것
+
+어떤 라이브러리로도 안 되는 기능이 필요할 때가 있습니다. 직접 만든 페이지에서
+시작해 필요한 것만 더합니다:
 - **범위 직접 입력.** 응답마다 화면 범위를 정하는 최솟값·최댓값 입력칸. 범위를
   바꿔도 화면만 바뀌고 통계값은 그대로입니다.
 - **경계 편집.** 구간 경계를 정하는 숫자 입력 두 개. 점을 JSON으로 넘기고, 구간과
@@ -652,6 +663,6 @@ px.scatter(used.assign(group=np.where(suspect, "C22 > 400h", "other")),
 | 인자 조인 | Tables > Join, 또는 Virtual Join | `pd.merge(..., validate="many_to_one")` |
 | 중첩 vs 교차 | Tabulate | `pd.crosstab` |
 | 연속형 인자 구간화 | Cols > Utilities > Make Binning Formula | `pd.cut`, `pd.qcut` |
-| 그리기 | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder의 Group X | Plotly, matplotlib 또는 HTML/SVG 레시피(계층 헤더) |
+| 그리기 | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder의 Group X | 기본은 Plotly, 그리기 규칙을 지키는 어떤 인터랙티브 도구든, 정적 그림은 matplotlib(모두 계층 헤더) |
 | 분산성분 | Variability Chart > Variance Components | `smf.mixedlm` |
 | 검정 | Fit Model; Fit Y by X > Compare Means | `smf.ols` + `anova_lm`, `pairwise_tukeyhsd` |
