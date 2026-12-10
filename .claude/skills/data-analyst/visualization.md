@@ -14,6 +14,11 @@ Use **matplotlib + seaborn only when** you need:
 For everything else — exploratory analysis, dashboards, internal reports,
 notebooks, web apps — Plotly is the right call.
 
+If Plotly can't be installed, or the file must stay small (a Plotly HTML
+file carries ~4.8 MB of plotly.js), keep the chart interactive anyway:
+build one HTML page that draws SVG with plain JavaScript
+(`html-svg-charts.md`). Don't fall back to a static PNG for that reason.
+
 ## Contents
 
 - Plotly — default recipes (line, bar, scatter, distribution, nested box plots, maps, annotations)
@@ -161,7 +166,8 @@ fig.show()
 This puts the levels under the plot. Anything you hand over uses the
 stacked header above the plot instead: one row per factor, any number of
 levels, the bin range and n in each leaf cell, and a phone layout.
-`nested-box-plot.md` has it for Plotly and matplotlib. It also covers a
+`nested-box-plot.md` has it for Plotly and matplotlib, and
+`html-svg-charts.md` for a page without Plotly. It also covers a
 second response stacked below, quantiles that match JMP, an accent colour
 for points beyond the whiskers, binning a continuous factor, and the tests
 that confirm what the chart suggests.
@@ -425,7 +431,7 @@ def format_yaxis_pct(ax):
   a value axis and reset it. Plotly does this by default, so never set
   `fixedrange=True` on a value axis. Set it on a categorical axis instead,
   so a drag rescales only the values; double-click resets. A hand-built HTML
-  chart needs its own controls (contract in `nested-box-plot.md`). A static
+  chart needs its own controls (`html-svg-charts.md` has them). A static
   PNG can't be rescaled, so choose its range deliberately and say so in the
   caption.
 - **Choose the right chart:** line for trends, bar for comparison, scatter

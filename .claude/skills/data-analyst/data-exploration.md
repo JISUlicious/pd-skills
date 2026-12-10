@@ -303,7 +303,16 @@ print(f"Constant columns (drop candidates): {constant_cols}")
 # Columns with very high cardinality (likely IDs)
 id_like = cardinality[cardinality == len(df)].index.tolist()
 print(f"Unique-per-row columns (ID candidates): {id_like}")
+
+# Numeric columns with few repeated values: codes, set points, scores or gauge steps
+few = [c for c in df.select_dtypes(include="number").columns if 2 <= df[c].nunique() <= 20]
+print(f"Numeric with <= 20 levels (code, set point or measurement?): {few}")
 ```
+
+Decide what each column in `few` is before Step 6 runs correlations on it:
+a code gets no correlation at all, a set point can be read as a factor and
+as a number. `discrete-numeric.md` has the profile, the classification
+table and the one-model test of both readings.
 
 ## Step 8.5 — Memory Optimization
 
@@ -421,7 +430,7 @@ outliers misleading) and forgetting to analyze the target's distribution.
 - [ ] Pairwise Spearman correlations > 0.3 reported
 - [ ] **VIF audit run on numeric features; VIF > 5 flagged, VIF > 10 severe**
 - [ ] **Mixed-type collinearity audit when categoricals present** — `mixed_type_vif()` per-source max VIF, `cross_type_binding()` η²/Cramér's V; pairs with η² > 0.5 or score > 0.7 reported
-- [ ] Cardinality checked (constants and ID-like columns)
+- [ ] Cardinality checked (constants, ID-like columns, numeric columns with few levels classified per `discrete-numeric.md`)
 - [ ] Target variable analyzed (if one was provided)
 
 If any item isn't checked, return to that step before reporting findings.

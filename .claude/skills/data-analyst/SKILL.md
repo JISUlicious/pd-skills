@@ -64,7 +64,8 @@ step that blocks instead of silently skipping it.
 Plotly is the **default visualization library** — interactive charts work in
 notebooks, web apps, and saved HTML, and stakeholders find them noticeably
 more compelling than static PNGs. Use matplotlib only for true publication-
-quality static output.
+quality static output. If Plotly can't be installed, build the interactive
+chart as HTML, JS and SVG (`html-svg-charts.md`) rather than a static PNG.
 
 **pandas 3.0 compatibility notes:**
 - CoW is always-on — do **not** set `pd.options.mode.copy_on_write`
@@ -83,6 +84,7 @@ quality static output.
 | Loading CSV, Excel, JSON, Parquet, SQL, HDF5 | `data-loading.md` |
 | EDA, profiling, summary stats, data overview | `data-exploration.md` |
 | Missing values, deduplication, type conversion | `data-cleaning.md` |
+| Numeric columns with few repeated values (codes, set points, grades): factor, number or both | `discrete-numeric.md` |
 | loc/iloc, query, boolean indexing, MultiIndex | `indexing-selection.md` |
 | GroupBy, pivot, melt, apply, assign, binning | `data-transformation.md` |
 | merge, concat, join, merge_asof | `merging-joining.md` |
@@ -90,6 +92,7 @@ quality static output.
 | Descriptive stats, hypothesis tests, A/B tests | `statistical-analysis.md` |
 | Dtypes, PyArrow, memory, vectorization, CoW | `performance-optimization.md` |
 | Plotly (default), Matplotlib & Seaborn (static), dashboards | `visualization.md` |
+| Interactive charts without Plotly: one HTML page drawing SVG with plain JS | `html-svg-charts.md` |
 | Nested box plots across a factor hierarchy (close to JMP Variability Chart with box plots), stacked responses | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable types, pipe | `advanced-pandas.md` |
 | VIF / multicollinearity / mixed-type binding / cluster-representative selection | `collinearity-diagnostics.md` |
@@ -108,6 +111,7 @@ quality static output.
 For **EDA / data profiling**: read `data-loading.md`, `data-exploration.md`, `visualization.md`
 For **VIF / multicollinearity / choosing which correlated feature to keep**: read `collinearity-diagnostics.md`
 For **data cleaning**: read `data-cleaning.md`, `indexing-selection.md`
+For **a numeric column with only a few repeated values (codes, set points, grades)**: read `discrete-numeric.md`, `statistical-analysis.md`
 For **feature engineering**: read `data-transformation.md`, `time-series.md`
 For **statistical analysis**: read `statistical-analysis.md`, `visualization.md`
 For **comparing a response across nested factor levels (nested box plots)**: read `nested-box-plot.md`, `visualization.md`
@@ -154,7 +158,9 @@ python scripts/collinearity_probe.py <data> --target <col> # or one at a time
 ```
 
 Exit 0 = clear, 1 = a finding to act on, 2 = the probe could not run. Add
-`--json` when you want to consume the result rather than read it. Read
+`--json` when you want to consume the result rather than read it. Name
+numeric code columns (chamber 1–4, tool IDs) with `--categorical`, or the
+probes score them as numbers. Read
 `scripts/README.md` for what each probe asserts, the shared flags, and the
 caveats that change how the output should be read (ID columns, structural
 absence, n/p ratio). The reference files below explain the *methods*; the
@@ -229,13 +235,14 @@ See `feature-importance.md` § Anti-Patterns / Leakage.
 - Validate joins with `validate=` parameter
 - Check row count after every join/filter
 - Use `category` dtype for low-cardinality string columns
+- Decide what a numeric column with a few repeated values is before analysing it: codes become `category`, set points stay one numeric column read both ways in one model, gauge steps stay numeric (`discrete-numeric.md`)
 - Use `Int64` (nullable) not `int64` when column can have NaN
 - Prefer vectorized operations over `apply(axis=1)` or loops
 - Use assignment `df = df.method()` not `df.method(inplace=True)`
 - Run **all four Pre-Modeling Diagnostics** (collinearity / null / skew / tautology — see section above) during Explore, before any modeling
 - When linear analysis yields R² < 0.4, rankings disagree, or a quick tree model's cross-validated R² beats the linear one by 0.1 or more, cross-check with XGBoost + SHAP before reporting drivers (see `feature-importance.md`). A linear R² above 0.4 is not enough on its own: if a tree model explains much more, the linear ranking is missing a curve or an interaction. Find which feature carries it and report its shape in the ranking
 - For RCA / excursion / defect-investigation questions, run change-point detection before regression — a localized shift in time needs a localized cause, not a global feature ranking (see `root-cause-analysis.md`)
-- **Default to Plotly** for any visualization (interactive HTML, hover, zoom). Use matplotlib/seaborn only when a static figure is explicitly required (publication, slide deck without HTML support).
+- **Default to Plotly** for any visualization (interactive HTML, hover, zoom). Use matplotlib/seaborn only when a static figure is explicitly required (publication, slide deck without HTML support). Without Plotly, build the interactive chart in HTML/SVG (`html-svg-charts.md`).
 
 **Never do:**
 - Loop over rows when vectorized alternative exists

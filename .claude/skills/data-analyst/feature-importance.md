@@ -341,7 +341,7 @@ worthless. Check for each one before reporting.
 | Using post-outcome variables as predictors | Importance dominated by one variable that's a derived/composite of the target (e.g. predicting `stress_level` with `mental_health_index` in it) | Drop variables that are computed from or after the target |
 | No train/test split | "R² = 0.99" but new data scores 0.30 | Always hold out 20% before fitting |
 | SHAP fit on training data | SHAP plot looks "too clean" — everything matters perfectly | SHAP must be computed on the holdout / held-out sample |
-| Label-encoding nominal categorical | Tree splits invent ordinal relationships | Use `get_dummies` for nominal; only ordinal-encode true ordinals |
+| Label-encoding nominal categorical | Tree splits invent ordinal relationships | Use `get_dummies` for nominal; only ordinal-encode true ordinals. Codes stored as numbers are nominal too (`discrete-numeric.md`) |
 | Reporting gain alone | Continuous features dominate; binary features look unimportant | Always include permutation or SHAP cross-check |
 | No `random_state` | Re-running gives a different ranking | Set `random_state=` on split, model, and SHAP sample |
 | Importance on a model that hasn't converged | Wild swings between runs | Confirm training error has stabilized; raise `n_estimators` or check for class imbalance |

@@ -37,7 +37,8 @@ python scripts/collinearity_probe.py data.csv --target SalePrice  # one check
 python scripts/premodel_audit.py data.csv --target y --json       # machine-readable
 ```
 
-Shared flags: `--target`, `--exclude COL …`, `--sample N` (seeded), `--json`.
+Shared flags: `--target`, `--exclude COL …`, `--categorical COL …`,
+`--sample N` (seeded), `--json`.
 `--target` is required by `null_audit_probe.py` and `leakage_probe.py`; the
 other three run without it. `premodel_audit.py` then marks the null audit and
 leakage checks as not testable but still counts them as passing, so always
@@ -85,6 +86,12 @@ the modeling step the probes gate, not to the gate itself.
 **Exclude ID columns.** A row index or record ID is perfectly collinear with
 anything else monotonic in row order and will dominate the VIF table for no
 useful reason: `--exclude "Unnamed: 0" Order PID`.
+
+**Codes stored as numbers are numbers to the probes.** A chamber 1–4 or a
+tool ID read from a file gets Spearman and VIF, which measure an order the
+codes do not have. Name them with `--categorical chamber tool` so they are
+scored with √η² and Cramér's V. Set points stay numeric
+(`discrete-numeric.md`).
 
 **Structural absence is not missingness.** When NaN means "not applicable"
 rather than "not recorded" — Ames `Pool QC` is null because there is no pool —

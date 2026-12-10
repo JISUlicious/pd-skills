@@ -97,7 +97,9 @@ X[high_card_cols] = oe.fit_transform(X[high_card_cols])
 ```
 
 Never label-encode an *unordered* categorical — XGBoost will treat the
-codes as numeric and infer false orderings.
+codes as numeric and infer false orderings. That includes codes stored as
+numbers (tool 101, recipe 7). Set points and other ordered levels can stay
+numeric (`discrete-numeric.md`).
 
 ## Three Importance Lenses
 
