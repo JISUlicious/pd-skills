@@ -1,14 +1,17 @@
-# 멀티바리 차트 — 인자 계층별 중첩 박스플롯
+# 인자 계층별 중첩 박스플롯
 
 응답 하나를 범주형 인자의 계층(바깥 → 안쪽)으로 나누고, 가장 안쪽 수준 조합인 칸(leaf)마다
 박스를 하나씩 그린 뒤 인자 수준을 그림 위에 층층이 쌓은 헤더로 적는 차트입니다.
-품질공학에서는 **멀티바리 차트(multi-vari chart)**라고 부릅니다(Minitab:
-*Stat > Quality Tools > Multi-Vari Chart*). JMP에서는 **Variability Chart**이고,
-*Show Box Plots*를 켜면 박스플롯이 그려집니다. 일반 통계에서는 **중첩 박스플롯
-(nested box plot)** 또는 **그룹 박스플롯(grouped box plot)**이라고 합니다. 이
-차트의 역할은 *변동이 계층의 어느 단계에 있는지*를 보여 주는 것입니다. 라인
-사이인지, 라인 안의 챔버 사이인지, 아니면 한 챔버 안에서 연속형 조건의 범위에
-따라 생기는지를 봅니다. 모형을 적합하기 전에 그립니다.
+일반 통계에서는 **중첩 박스플롯**(nested box plot) 또는 **그룹 박스플롯**(grouped box
+plot)이라고 합니다. 이 차트의 역할은 *변동이 계층의 어느 단계에 있는지*를 보여 주는
+것입니다. 라인 사이인지, 라인 안의 챔버 사이인지, 아니면 한 챔버 안에서 연속형 조건의
+범위에 따라 생기는지를 봅니다. 모형을 적합하기 전에 그립니다.
+
+전통적인 멀티바리 차트(multi-vari chart)와는 다릅니다. 멀티바리 차트(Minitab:
+*Stat > Quality Tools > Multi-Vari Chart*)는 수준마다 평균을 찍고 보통 그 평균들을
+선으로 잇는 그림이고, 원래 점은 선택 사항입니다. 이 레시피는 대신 모든 점과 칸마다 박스를
+그립니다. JMP에서 가장 가까운 그림은 **Variability Chart**에서 *Show Box Plots*를 켠
+것입니다.
 
 이 차트는 검정이 아니라 관찰입니다. 박스는 변동이 어디 있는지 암시할 뿐이고,
 진짜인지는 마지막의 확인 단계가 정합니다.
@@ -32,11 +35,11 @@
 
 | 상황 | 할 일 |
 |---|---|
-| 범주형 인자 2–4개(하나는 구간화한 연속형이어도 됨)이고, 질문이 변동이 *어디에* 있느냐일 때 | 멀티바리 차트 |
+| 범주형 인자 2–4개(하나는 구간화한 연속형이어도 됨)이고, 질문이 변동이 *어디에* 있느냐일 때 | 중첩 박스플롯 |
 | 후보 인자가 수십 개이고 무엇이 중요한지 모를 때 | 먼저 선별(`rca-commonality.md` 또는 `statistical-analysis.md`의 Kruskal-Wallis 선별)하고, 남은 인자로 그림 |
 | 응답 vs 연속형 조건 하나이고 그룹 질문이 없을 때 | 추세선이 있는 산점도(`visualization.md`) |
 | 칸이 ~40개를 넘을 때 | 수준을 합치거나 빼고, 또는 가장 바깥 인자로 그림을 나눔 |
-| 이동이 시간 효과일 수 있을 때 | 먼저 시간 순으로 그림. 멀티바리 차트는 시간 순서를 숨김 |
+| 이동이 시간 효과일 수 있을 때 | 먼저 시간 순으로 그림. 중첩 박스플롯은 시간 순서를 숨김 |
 
 다르게 나눠 볼 때마다 비교가 하나씩 늘어납니다. 그리기 전에 계층과 구간
 경계를 정하고, 시도한 분할의 수를 세어 둡니다.
@@ -325,7 +328,7 @@ html = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js를
                    config={"responsive": True, "displaylogo": False})
 viewport = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
             "<style>@media (max-width: 560px) {.modebar-container {display: none}}</style>")
-with open("multi_vari.html", "w", encoding="utf-8") as fh:   # 이 태그가 없으면 휴대폰이 페이지를 축소함
+with open("nested_box.html", "w", encoding="utf-8") as fh:   # 이 태그가 없으면 휴대폰이 페이지를 축소함
     fh.write(html.replace("<head>", "<head>" + viewport, 1))
 ```
 
@@ -418,7 +421,7 @@ for ax, resp in zip(axes[1:], responses):
     ax.spines[["top", "right"]].set_visible(False)
 hax.set_title(f"{' / '.join(responses)} by {' › '.join(factors)}", loc="left", fontsize=11, pad=4)
 fig.align_ylabels(axes[1:])
-fig.savefig("multi_vari.png", dpi=200, bbox_inches="tight")
+fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 ```
 
 - 헤더는 패널과 x를 공유하는 별도 축이라, 그림 크기가 바뀌어도 헤더 칸이 박스와
