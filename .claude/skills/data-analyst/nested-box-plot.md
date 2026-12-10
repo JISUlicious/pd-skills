@@ -20,7 +20,7 @@ the confirmation steps at the end decide whether it is real.
 - Header layout — leaf order and spans
 - Plotly — default recipe
 - Static — matplotlib
-- Without Plotly — HTML, JS and SVG (typed ranges, editable cut points)
+- Other libraries and languages (any interactive tool; typed ranges, editable cut points)
 - Stacking a second response
 - Confirm what the chart suggests (variance components, nested models, leaf comparisons, time order)
 - Pitfalls
@@ -82,6 +82,7 @@ with. Otherwise an accent point can sit inside a whisker.
 | JMP, the reported table, the HTML/SVG page | (n+1)p, Hyndman–Fan type 6 | `"weibull"` |
 | Plotly (default `quartilemethod="linear"`) | np + ½, type 5 | `"hazen"` |
 | matplotlib, seaborn | 1 + (n−1)p, type 7 | `"linear"` |
+| Any other tool | Look it up; if unsure, draw the boxes from `box_stats()` | `"weibull"` |
 
 The Plotly row was checked against the quartiles plotly.js computed for
 samples of n = 7, 12, 16 and 23.
@@ -256,8 +257,9 @@ def header_rows():
 
 ## Plotly — default recipe
 
-If Plotly can't be installed, or the file must stay small, use the
-HTML/SVG recipe instead (`html-svg-charts.md`). It draws the same header.
+Plotly is the default tool. Any other library or language works as well,
+as long as the chart follows the drawing rules above and the interactive
+contract (§ Other libraries and languages).
 
 The layout:
 - **Header → row 1**, an empty subplot. Its cells are shapes and annotations in that subplot's data units, so they stay on their leaves at any width.
@@ -512,25 +514,37 @@ fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 - The boxes use matplotlib's quantile rule. Report numbers from the `stats`
   table, not from the picture.
 
-## Without Plotly — HTML, JS and SVG
+## Other libraries and languages
 
-When Plotly can't be used, `html-svg-charts.md` builds the same chart as one
-small HTML page that draws SVG with plain JavaScript. Python computes the
-leaf statistics, the flags and the header cells; the page draws them. It
-keeps the six drawing rules:
-- the stacked header from `leaves` and `spans()`, with factor names on the
-  left and strong outer and faint inner dividers through the panels;
-- every point, then the box on top from `box_stats()`, so the boxes and the
-  accent points use the table's quantile rule (`"weibull"`);
-- labels cut with "…" to fit their cell, with the full text on hover or tap,
-  and the leaf row numbered with a legend when it can't fit;
-- a value axis that zooms and pans (wheel or drag on the axis strip,
-  +, − and auto buttons, double-click to reset), with off-scale points
-  pinned at the edge and counted;
-- tooltips on every point and box, and a table view.
+The chart is the same in any tool; only the code changes. Whatever draws
+it follows the six drawing rules above and the interactive contract in
+`interactive-charts.md`. The work splits the same way in every tool:
+- **Compute in the analysis code:** `leaves`, `spans()`, `header_rows()`,
+  `box_stats()` and the flags from `beyond_whiskers()`. Pass them to the
+  chart as data. If the tool's own quantile rule differs from the table's,
+  or you can't tell, draw the boxes from `box_stats()` and flag with
+  `"weibull"`.
+- **The header is its own panel** above the plots, sharing their x scale.
+  Draw one rectangle and one text mark per cell over leaves x0..x1, with
+  the factor names to the left. Cut text that doesn't fit with "…" and put
+  the full text in the cell's tooltip, with the path and n for a leaf cell.
+- **The panels:** every point, jittered, with the accent beyond the
+  whiskers; then the box on top over a halo; one panel per response with
+  its own y-axis; strong dividers at outer boundaries and faint ones at
+  inner boundaries.
+- **Interaction:** zoom and pan on the value axis only, and tooltips on
+  points, boxes and header cells.
 
-The same page is the starting point when readers need more than Plotly
-gives. Add only what they need:
+`html-svg-charts.md` builds all of this by hand in one small HTML page.
+In Bokeh, Altair, D3, ECharts or R the same pieces become the library's
+rectangle, text, scatter and line marks. Where the library has no box mark
+that takes precomputed statistics, draw each box from a rectangle and
+lines.
+
+### Beyond what a library gives
+
+Sometimes readers need more than any library gives. Start from the
+hand-built page and add only what they need:
 - **Typed range.** Min and max inputs per response that set the view.
   Rescaling changes the view only, never the statistics.
 - **Editable cut points.** Two number inputs for the bin edges, with the
@@ -683,6 +697,6 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Join factors | Tables > Join, or Virtual Join | `pd.merge(..., validate="many_to_one")` |
 | Nested vs. crossed | Tabulate | `pd.crosstab` |
 | Bin a continuous factor | Cols > Utilities > Make Binning Formula | `pd.cut`, `pd.qcut` |
-| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly, matplotlib or HTML/SVG recipe (stacked header) |
+| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly by default, any interactive tool that follows the drawing rules, matplotlib for a static image (stacked header in each) |
 | Variance components | Variability Chart > Variance Components | `smf.mixedlm` |
 | Tests | Fit Model; Fit Y by X > Compare Means | `smf.ols` + `anova_lm`, `pairwise_tukeyhsd` |

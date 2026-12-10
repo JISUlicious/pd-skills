@@ -1,23 +1,25 @@
 # Pandas Data Visualization — Expert Skill
 
-You are an expert data analyst. **Plotly is the default visualization
-library.** Interactive charts (hover, zoom, click-filter, exportable to
-self-contained HTML) are markedly more compelling for stakeholders than
-static PNGs, and they cost nothing in code complexity.
+You are an expert data analyst. **Charts are interactive by default:** the
+reader hovers for exact values, zooms the value axis and resets it.
+Stakeholders read an interactive chart more closely than a static PNG.
 
-Use **matplotlib + seaborn only when** you need:
-- Print-ready static figures for publications or papers
+**Plotly is the default tool**, and the recipes below use it. When the
+situation calls for another library or language, or for a page written by
+hand, use it: Plotly can't be installed, the file must stay small, the work
+already lives in another stack (Bokeh, Altair, R, a JavaScript app), or the
+chart needs something Plotly can't do. What has to hold in any tool is the
+interactive contract in `interactive-charts.md`. `html-svg-charts.md` builds
+charts by hand when no library fits.
+
+Use **matplotlib + seaborn only when** the deliverable has to be static:
+- Print-ready figures for publications or papers
 - Slide decks where HTML embedding is impossible
-- Tight control over a custom layout the Plotly grammar can't express
+- Email clients or viewers that strip scripts
 - Server-side image generation in environments without a browser
 
-For everything else — exploratory analysis, dashboards, internal reports,
-notebooks, web apps — Plotly is the right call.
-
-If Plotly can't be installed, or the file must stay small (a Plotly HTML
-file carries ~4.8 MB of plotly.js), keep the chart interactive anyway:
-build one HTML page that draws SVG with plain JavaScript
-(`html-svg-charts.md`). Don't fall back to a static PNG for that reason.
+A custom layout Plotly can't express is a reason to change interactive
+tools, not to go static.
 
 ## Contents
 
@@ -166,8 +168,8 @@ fig.show()
 This puts the levels under the plot. Anything you hand over uses the
 stacked header above the plot instead: one row per factor, any number of
 levels, the bin range and n in each leaf cell, and a phone layout.
-`nested-box-plot.md` has it for Plotly and matplotlib, and
-`html-svg-charts.md` for a page without Plotly. It also covers a
+`nested-box-plot.md` has it for Plotly and matplotlib, and says how to
+build it in any other tool (`html-svg-charts.md` is a hand-built example). It also covers a
 second response stacked below, quantiles that match JMP, an accent colour
 for points beyond the whiskers, binning a continuous factor, and the tests
 that confirm what the chart suggests.
@@ -425,13 +427,16 @@ def format_yaxis_pct(ax):
 
 ## Visualization Best Practices
 
-- **Default to Plotly.** Stakeholders interact with hover and zoom; static
-  PNGs feel inert by comparison.
+- **Interactive by default, Plotly by default.** Readers hover and zoom;
+  static PNGs feel inert by comparison. Another library, language or a
+  hand-built page is fine when it meets the contract in
+  `interactive-charts.md`; going static is only for static deliverables.
 - **Keep axis scaling available.** The reader should be able to zoom and pan
   a value axis and reset it. Plotly does this by default, so never set
   `fixedrange=True` on a value axis. Set it on a categorical axis instead,
-  so a drag rescales only the values; double-click resets. A hand-built HTML
-  chart needs its own controls (`html-svg-charts.md` has them). A static
+  so a drag rescales only the values; double-click resets. Other tools
+  have their own switches (`interactive-charts.md` has a table), and a
+  hand-built chart needs its own controls (`html-svg-charts.md`). A static
   PNG can't be rescaled, so choose its range deliberately and say so in the
   caption.
 - **Choose the right chart:** line for trends, bar for comparison, scatter
@@ -445,9 +450,9 @@ def format_yaxis_pct(ax):
   readable. To highlight the points beyond the whiskers in an accent
   colour, flag them with the drawing tool's quantile rule (table in
   `nested-box-plot.md`).
-- **Label everything:** title, axis labels, units, data source. Plotly
-  hover labels reduce the need for in-figure annotations but don't replace
-  axis labels.
+- **Label everything:** title, axis labels, units, data source. Hover
+  labels reduce the need for in-figure annotations but don't replace axis
+  labels.
 - **Color intentionally:** sequential (blues / Viridis) for quantity,
   diverging (RdBu) for deviation around a midpoint, qualitative (Tab10)
   for categories. Plotly's `color_continuous_midpoint=0` for diverging
