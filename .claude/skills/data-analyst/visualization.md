@@ -137,11 +137,11 @@ fig.show()
 
 ### Nested Box Plots Across a Factor Hierarchy (Multi-Vari Chart)
 
-One response split by nested factors, one box per innermost cell, with the
-levels stacked as axis labels: a multi-vari chart, which JMP calls the
-Variability Chart. Use it to see *which level* of a hierarchy carries the
-variation, e.g. line › chamber › hours-since-PM range. Two levels fit on
-Plotly's `multicategory` axis:
+One response split by nested factors, one box per leaf (innermost
+combination of levels): a multi-vari chart, which JMP calls the Variability
+Chart. Use it to see *which level* of a hierarchy carries the variation,
+e.g. line › chamber › hours-since-PM range. For a quick look, two levels fit
+on Plotly's `multicategory` axis:
 
 ```python
 d = df.sort_values(["chamber", "pm_bin"])          # axis order = first appearance
@@ -158,10 +158,13 @@ fig.update_xaxes(type="multicategory", fixedrange=True)   # a drag rescales y on
 fig.show()
 ```
 
-For a third level, a second response stacked below, n labels, quantiles
-that match JMP, an accent colour for points beyond the whiskers, binning a
-continuous factor, and the tests that confirm what the chart suggests, read
-`multi-vari-chart.md`.
+This puts the levels under the plot. Anything you hand over uses the
+stacked header above the plot instead: one row per factor, any number of
+levels, the bin range and n in each leaf cell, and a phone layout.
+`multi-vari-chart.md` has it for Plotly and matplotlib. It also covers a
+second response stacked below, quantiles that match JMP, an accent colour
+for points beyond the whiskers, binning a continuous factor, and the tests
+that confirm what the chart suggests.
 
 ### Correlation Heatmap (replacement for sns.heatmap)
 
@@ -234,8 +237,9 @@ fig.show()
 ### Saving / Sharing
 
 ```python
-# Self-contained HTML — works in any browser, includes the data
-fig.write_html("/tmp/chart.html", include_plotlyjs="cdn")
+# Self-contained HTML: plotly.js (~4.8 MB) goes inside, so it opens offline and in
+# viewers that block outside scripts. "cdn" makes a small file that needs both.
+fig.write_html("/tmp/chart.html", include_plotlyjs=True)
 
 # Static export (requires `kaleido` — `uv pip install kaleido`)
 fig.write_image("/tmp/chart.png", width=1200, height=700, scale=2)
@@ -308,7 +312,7 @@ fig.add_trace(go.Scatter(x=df["ad_spend"], y=df["revenue"], mode="markers",
 
 fig.update_layout(height=900, width=1600, showlegend=False,
                   title_text="Executive Dashboard — Q1 2024", title_x=0.5)
-fig.write_html("/tmp/dashboard.html", include_plotlyjs="cdn")
+fig.write_html("/tmp/dashboard.html", include_plotlyjs=True)
 fig.show()
 ```
 
@@ -446,7 +450,12 @@ def format_yaxis_pct(ax):
   `plotly_white` template strips most defaults.
 - **Accessibility:** use colorblind-safe palettes (`px.colors.qualitative.Safe`,
   Plotly's "Viridis", or seaborn "colorblind"). Avoid red/green only.
-- **Save HTML for sharing:** `fig.write_html(..., include_plotlyjs="cdn")`
-  produces a self-contained file under 50 KB that works in any browser.
+- **Save HTML for sharing:** `fig.write_html(..., include_plotlyjs=True)`
+  writes one file that opens anywhere, offline included (~4.8 MB, mostly
+  plotly.js). `"cdn"` leaves only the data in the file (often < 50 KB), but
+  the page is blank wherever outside scripts are blocked (many chat and
+  file-preview apps) or there is no network. Use it only for pages served
+  from a web host. Some previewers, phone apps especially, show a multi-MB
+  HTML file as source text; send a PNG alongside, or host the page.
 - **Never auto-open** dozens of `fig.show()` calls in a script — write to
   files instead, then list the paths in the report.

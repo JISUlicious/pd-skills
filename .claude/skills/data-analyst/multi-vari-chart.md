@@ -2,7 +2,7 @@
 
 One response, split by a hierarchy of categorical factors (outer → inner),
 one box per leaf (the innermost combination of factor levels), with the
-levels written as stacked labels. Quality engineering calls this a **multi-vari chart** (Minitab:
+levels written as a stacked header above the plot. Quality engineering calls this a **multi-vari chart** (Minitab:
 *Stat > Quality Tools > Multi-Vari Chart*). JMP's version is the
 **Variability Chart**, with box plots turned on through *Show Box Plots*. In
 general statistics it is a **nested** or **grouped box plot**. Its job is to
@@ -19,9 +19,10 @@ the confirmation steps at the end decide whether it is real.
 - Drawing rules — points always
 - Prepare the table (unit, joins, nested vs. crossed, binning, leaf counts)
 - Leaf statistics — the numbers you report
+- Header layout — leaf order and spans
 - Plotly — default recipe
-- Static — seaborn
-- Stacked-header HTML — when the layout itself matters
+- Static — matplotlib
+- Custom HTML — typed ranges and editable cut points
 - Stacking a second response
 - Confirm what the chart suggests (variance components, nested models, leaf comparisons, time order)
 - Pitfalls
@@ -42,7 +43,7 @@ and the bin edges before drawing, and count the splits you tried.
 
 ## Drawing rules — points always
 
-Every recipe below follows four rules.
+Every recipe below follows five rules.
 
 - **Draw every data point with its box.** A box alone hides n, gaps,
   clusters and a second mode, and a box drawn from 6 points looks as solid
@@ -59,6 +60,12 @@ Every recipe below follows four rules.
   faint fill. Keep the lines thin, about 1 px, with the median a little
   heavier. Put a halo in the background colour, about 2 px wider, under
   every box line, so the box stays readable over dense points.
+- **Write the hierarchy as a stacked header above the plot.** One row per
+  factor, outermost on top, with the factor names in a left column. Each
+  cell spans exactly its children. The leaf row gives the bin range
+  (`0-200h`, not "range 1") with n under it. Tick labels under the plot
+  hold two levels at most, and facet titles make the reader piece the path
+  together.
 
 Flag those points with the same quantile rule the tool draws its boxes
 with. Otherwise an accent point can sit inside a whisker.
@@ -179,9 +186,9 @@ stats = (long.groupby(["response", *factors], observed=True)["value"]
 ```
 
 This table is the source for every number in the text, and it doubles as the
-chart's table view. Plotly computes its own boxes (type 5) and can't take
-precomputed boxes on a two-level axis, so at small n its boxes can differ
-slightly from this table.
+chart's table view. The Plotly recipe lets Plotly compute its boxes from the
+raw values (type 5), so at small n its boxes can differ slightly from this
+table.
 
 To flag the points beyond the whiskers, pass the rule of whatever draws the
 boxes:
@@ -193,135 +200,256 @@ def beyond_whiskers(s, method):
     return (s < q1 - 1.5 * iqr) | (s > q3 + 1.5 * iqr)
 ```
 
+## Header layout — leaf order and spans
+
+Every output draws the same header, so fix the leaf order and the header
+cells once:
+
+```python
+names = {"line": "Line", "chamber": "Chamber", "pm_bin": "Hours since PM"}   # header row titles
+
+# One x position per leaf, in hierarchy order. The header and the boxes both use it.
+leaves = (used.groupby(factors, observed=True).size().rename("n").reset_index()
+              .sort_values(factors).reset_index(drop=True))
+leaves["path"] = leaves[factors].astype(str).agg(" › ".join, axis=1)
+plot_df = used.merge(leaves, on=factors, validate="many_to_one")   # adds path and n to every row
+order = list(leaves["path"])
+
+def spans(depth):
+    """One header cell per run of adjacent leaves that share levels 0..depth."""
+    key = leaves[factors[: depth + 1]].astype(str).agg("|".join, axis=1)
+    run = (key != key.shift()).cumsum()
+    return (leaves.reset_index().groupby(run)
+                  .agg(x0=("index", "min"), x1=("index", "max"), label=(factors[depth], "first")))
+
+nf, leaf_h = len(factors), 1.6          # header rows in data units; the leaf row holds range and n
+top = nf - 1 + leaf_h
+
+def header_rows():
+    """(depth, y0, height) per factor, outermost on top."""
+    return [(d, 0, leaf_h) if d == nf - 1 else (d, top - d - 1, 1) for d in range(nf)]
+```
+
+- `leaves` fixes the x order once, sorted by the hierarchy. Every drawing
+  below puts leaf *i* at x = *i*. An ordered categorical bin sorts by its
+  category order, not alphabetically.
+- A leaf with no rows gets no position. If an empty leaf must show (a
+  chamber that never ran past 400 h), add it from the step-5 grid with
+  n = 0.
+- `spans(d)` gives one cell per run of adjacent leaves that share the first
+  d + 1 levels. A crossed factor therefore gets one cell per (outer, inner)
+  pair, never one merged cell.
+- Header rows are in data units: 1 per outer factor and 1.6 for the leaf
+  row, which holds the range over n.
+
 ## Plotly — default recipe
 
-The mapping:
-- **Outer factor → subplot columns.** Their titles sit on top.
-- **Inner factor and bin → a two-level `multicategory` x-axis.** Its labels stack under the plot, the way JMP draws them.
-- **Responses → rows.**
-
-Plotly's multicategory axis holds exactly two levels, so a third level has
-to go to columns.
+The layout:
+- **Header → row 1**, an empty subplot. Its cells are shapes and annotations in that subplot's data units, so they stay on their leaves at any width.
+- **Leaves → one category each** on a shared x-axis, in header order. The header carries the labels, so the tick labels are off.
+- **Responses → rows 2 and below**, each with its own y-axis.
 
 ```python
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-outer, inner, binned = "line", "chamber", "pm_bin"
-plot_df = used.sort_values([outer, inner, binned]).copy()   # axis order = first appearance
-n_leaf = plot_df.groupby([outer, inner, binned], observed=True)[outer].transform("size")
-plot_df["leaf"] = plot_df[binned].astype(str) + "<br>n=" + n_leaf.astype(str)
+BASE, ACCENT, INK = "#0072B2", "#E69F00", "#262626"    # Okabe-Ito blue / orange; neutral ink
+fig = make_subplots(rows=1 + len(responses), cols=1, shared_xaxes=True, vertical_spacing=0.02,
+                    row_heights=[32 * top] + [300] * len(responses))
+leaf_notes, name_notes = [], []        # annotation indices, for the narrow-screen labels
+for d, y0, h in header_rows():         # row 1: the header, drawn in that subplot's data units
+    leaf, f = d == nf - 1, factors[d]
+    for s in spans(d).itertuples():
+        fig.add_shape(type="rect", xref="x", yref="y", line_width=0, layer="below",
+                      x0=s.x0 - 0.47, x1=s.x1 + 0.47, y0=y0 + 0.05, y1=y0 + h - 0.05,
+                      fillcolor="#e4e4e4" if d == 0 else "#f0f0f0")
+        text = str(s.label)
+        if leaf:
+            text += f"<br><span style='font-size:10px;color:#666'>n={leaves['n'][s.x0]}</span>"
+            leaf_notes.append(len(fig.layout.annotations))
+        fig.add_annotation(xref="x", yref="y", x=(s.x0 + s.x1) / 2, y=y0 + h / 2, text=text,
+                           showarrow=False, font=dict(size=12, color="#1a1a1a"))
+    name_notes.append(len(fig.layout.annotations))
+    fig.add_annotation(xref="paper", yref="y", x=0, y=y0 + h / 2, xanchor="right", xshift=-8,
+                       text=names[f], showarrow=False, font=dict(size=12, color="#666"))
+fig.update_yaxes(range=[0, top], visible=False, fixedrange=True, row=1, col=1)
 
-outer_levels = list(plot_df[outer].unique())
-BASE, ACCENT, INK = "#0072B2", "#E69F00", "#262626"   # Okabe-Ito blue / orange; neutral ink
-fig = make_subplots(rows=len(responses), cols=len(outer_levels),
-                    shared_yaxes=True, shared_xaxes=True,
-                    column_titles=[f"{outer} = {lvl}" for lvl in outer_levels],
-                    horizontal_spacing=0.02, vertical_spacing=0.06)
-for r, resp in enumerate(responses, start=1):
-    flag = (plot_df.groupby([outer, inner, binned], observed=True)[resp]
-                   .transform(beyond_whiskers, method="hazen"))   # Plotly's own rule
-    for c, lvl in enumerate(outer_levels, start=1):
-        in_col = (plot_df[outer] == lvl).to_numpy()
-        sub = plot_df[in_col]
-        x = [sub[inner].astype(str), sub["leaf"]]             # two-level axis
-        fig.add_trace(go.Box(                                  # 1. every point, box hidden
-            x=x, y=sub[resp], showlegend=False, hoveron="points",
-            boxpoints="all", jitter=0.6, pointpos=0,
-            line=dict(width=0), fillcolor="rgba(0,0,0,0)",
-            selectedpoints=np.flatnonzero(flag[in_col].to_numpy()),
-            selected=dict(marker=dict(color=ACCENT, size=8, opacity=0.95)),
-            unselected=dict(marker=dict(color=BASE, size=5, opacity=0.45)),
-        ), row=r, col=c)
-        for color, width in [("rgba(255,255,255,0.9)", 3), (INK, 1.1)]:   # 2. halo, 3. box on top
-            fig.add_trace(go.Box(
-                x=x, y=sub[resp], showlegend=False, hoveron="boxes",
-                boxpoints="outliers", marker=dict(opacity=0),  # whiskers stop at 1.5×IQR
-                line=dict(color=color, width=width), fillcolor="rgba(0,0,0,0)",
-                hoverinfo="skip" if color != INK else None,
-            ), row=r, col=c)
-    fig.update_yaxes(title_text=resp, row=r, col=1)          # the axis title names the response
-fig.update_xaxes(type="multicategory", fixedrange=True)   # a drag rescales y only
-fig.update_layout(template="plotly_white", height=320 * len(responses) + 80,
-                  boxmode="overlay",
-                  title=f"{' / '.join(responses)} by {outer} › {inner} › {binned}"
-                        "<br><sup>dark box over the points · orange = beyond the 1.5×IQR whiskers</sup>")
-fig.write_html("multi_vari.html", include_plotlyjs="cdn")
+bounds = {d: spans(d)["x1"].to_numpy()[:-1] + 0.5 for d in range(nf - 1)}
+for r, resp in enumerate(responses, start=2):                    # rows 2…: one per response
+    flag = plot_df.groupby("path")[resp].transform(beyond_whiskers, method="hazen")  # Plotly's rule
+    fig.add_trace(go.Box(                                        # 1. every point, box hidden
+        x=plot_df["path"], y=plot_df[resp], showlegend=False, hoveron="points",
+        boxpoints="all", jitter=0.6, pointpos=0, line=dict(width=0), fillcolor="rgba(0,0,0,0)",
+        selectedpoints=np.flatnonzero(flag.to_numpy()),
+        selected=dict(marker=dict(color=ACCENT, size=8, opacity=0.95)),
+        unselected=dict(marker=dict(color=BASE, size=5, opacity=0.45))), row=r, col=1)
+    boxed = plot_df[plot_df["n"] >= 5]                           # below 5, points only
+    for color, width in [("rgba(255,255,255,0.9)", 3), (INK, 1.1)]:   # 2. halo, 3. box on top
+        fig.add_trace(go.Box(
+            x=boxed["path"], y=boxed[resp], showlegend=False, hoveron="boxes",
+            boxpoints="outliers", marker=dict(opacity=0), line=dict(color=color, width=width),
+            fillcolor="rgba(0,0,0,0)", hoverinfo="skip" if color != INK else None), row=r, col=1)
+    for d, xs in bounds.items():                                 # strong outer, faint inner dividers
+        for b in xs:
+            fig.add_shape(type="line", xref="x", yref=f"y{r} domain", x0=b, x1=b, y0=0, y1=1,
+                          layer="below", line=dict(color="#a8a8a8" if d == 0 else "#e0e0e0",
+                                                   width=1.5 if d == 0 else 1))
+    fig.update_yaxes(title_text=resp, row=r, col=1)
+
+fig.update_xaxes(type="category", categoryorder="array", categoryarray=order,
+                 range=[-0.5, len(order) - 0.5], fixedrange=True,   # a drag rescales y only
+                 showticklabels=False, showgrid=False)
+note = "dark box over the points · orange = beyond the 1.5×IQR whiskers"
+fig.update_layout(template="plotly_white", boxmode="overlay",
+                  height=32 * top + 300 * len(responses) + 110, margin=dict(l=110, r=10, t=70, b=20),
+                  title=dict(text=f"{' / '.join(responses)} by {' › '.join(factors)}<br><sup>{note}</sup>",
+                             yref="container", y=1, yanchor="top", pad=dict(t=10)))
+
+# Narrow screens (< 560 px): leaf cells are too small for the ranges, so show 1, 2, 3 with n
+# below and spell the ranges out in the title; wrap the title and the factor names.
+idx = leaf_notes + name_notes
+wide = [fig.layout.annotations[i].text for i in idx]
+narrow = ([f"{labels.index(str(leaves[factors[-1]][i])) + 1}<br>"
+           f"<span style='font-size:10px;color:#666'>{leaves['n'][i]}</span>" for i in range(len(order))]
+          + [names[f].replace(" ", "<br>", 1) for f in factors])
+legend = " · ".join(f"{k + 1} = {lab}" for k, lab in enumerate(labels))
+titles = [fig.layout.title.text,
+          f"{' / '.join(responses)}<br>by {' › '.join(factors)}"
+          f"<br><sup>{note.replace(' · ', '<br>')}<br>{names[factors[-1]]}: {legend}</sup>"]
+post = f"""
+const gd = document.getElementById('{{plot_id}}'), idx = {idx}, text = [{wide!r}, {narrow!r}];
+const titles = {titles!r};
+let mode = -1;
+function fit() {{
+  const m = gd.clientWidth < 560 ? 1 : 0;
+  if (m === mode) return;
+  mode = m;
+  const u = {{'title.text': titles[m], 'title.font.size': m ? 14 : 17,
+             'margin.l': m ? 72 : 110, 'margin.t': m ? 112 : 70}};
+  idx.forEach((k, i) => u[`annotations[${{k}}].text`] = text[m][i]);
+  Plotly.relayout(gd, u);
+}}
+fit(); window.addEventListener('resize', fit);
+"""
+html = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js inside the file
+                   config={"responsive": True, "displaylogo": False})
+viewport = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
+            "<style>@media (max-width: 560px) {.modebar-container {display: none}}</style>")
+with open("multi_vari.html", "w", encoding="utf-8") as fh:   # without the tag a phone shrinks the page
+    fh.write(html.replace("<head>", "<head>" + viewport, 1))
 ```
 
-- `shared_yaxes=True` shares y within a response row, so each response keeps
-  its own scale. `shared_xaxes=True` prints the leaf labels once, under the
-  bottom row.
-- n goes in the leaf label so it is visible without hovering. Hover shows
-  Plotly's own quartiles; see the note above about matching the table.
-- Each panel has three traces, and later traces draw on top. The first
-  carries the points with its box hidden. The second is a wide white box,
-  the halo. The third is the ink box.
+- On a category axis, category *i* sits at x = *i*. A cell over leaves
+  x0..x1 runs from x0 − 0.5 to x1 + 0.5, drawn slightly inside to leave a
+  gap.
+- n sits in each leaf cell, under the range, so it is visible without
+  hovering. Hovering a box shows the leaf path and Plotly's own quartiles;
+  see the note above about matching the table.
+- Each response row has three traces, and later traces draw on top. The
+  first carries the points with its box hidden. The second is a wide white
+  box, the halo. The third is the ink box. Leaves with n < 5 get points
+  only.
 - The box traces keep `boxpoints="outliers"` with invisible markers. With
   `boxpoints=False`, Plotly stretches the whiskers to the minimum and
   maximum.
 - `selectedpoints` is how the point trace gives the flagged points their
-  own colour and size. Plotly can't take precomputed boxes on a
-  multicategory axis, which is why the flags use its rule (`"hazen"`)
-  rather than the table's.
-- Zoom stays on for the value axis. `fixedrange=True` on the categorical
-  x-axis makes a drag rescale y only, and `shared_yaxes` carries the zoom
-  across the row. Double-click returns to the starting range.
+  own colour and size. The flags use Plotly's rule (`"hazen"`), so an accent
+  point never sits inside a whisker.
+- Zoom stays on for the value axis. `fixedrange=True` on x makes a drag
+  rescale y only, so the header never drifts from the boxes, and the header
+  row is fixed both ways. A double-click or double-tap returns to the
+  starting range.
 - If a few extreme values flatten a panel, set that row's starting y range
   from robust quantiles (`fig.update_yaxes(range=[lo, hi], row=r)`) and say
   in the caption how many points fall outside it. Plotly drops points
   outside the current range without a trace, so the reader zooms out to
   see them.
-- For a crossed inner factor the recipe is the same. Mention in the caption
-  that the same chamber appears in every column.
+- **One file, no network needed.** `include_plotlyjs=True` puts plotly.js
+  (~4.8 MB) inside the file. With `"cdn"` the file is ~200 KB but fetches
+  plotly.js when opened. A viewer that blocks outside scripts (many chat and
+  file-preview apps) or a machine with no network then shows a blank page or
+  "Script error". Use `"cdn"` only for a page served from a web host and
+  opened in a normal browser.
+- **Large-file previews.** Some previewers, phone apps especially, show a
+  multi-MB HTML file as source text instead of drawing it. Send the PNG for a
+  first look, and host the HTML where the reader's browser opens it for the
+  interactive version.
+- **Phones.** The viewport tag stops a phone from shrinking the whole page.
+  Below 560 px, `post_script` swaps the leaf labels for 1, 2, 3 with n
+  under them and spells the ranges out in the title. It also wraps the
+  title and the factor names. The toolbar is hidden there because it would
+  cover the title.
+- For a crossed inner factor the recipe is the same. The same chamber name
+  then appears under every line; say so in the caption.
 
-## Static — seaborn
+## Static — matplotlib
 
-Use this only when the deliverable has to be a static image.
+Use this only when the deliverable has to be a static image. It reuses
+`leaves`, `spans()` and `header_rows()` from the header layout above.
 
 ```python
-import seaborn as sns
-
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
+from matplotlib.patches import Rectangle
 
 BASE, ACCENT = "#0072B2", "#E69F00"
-long = long.sort_values(["line", "chamber", "pm_bin"])   # facet and axis order
-long["leaf"] = long["chamber"].astype(str) + "\n" + long["pm_bin"].astype(str)
-long["outside"] = (long.groupby(["response", *factors], observed=True)["value"]
-                       .transform(beyond_whiskers, method="linear"))  # matplotlib's rule
 halo = [pe.withStroke(linewidth=2.8, foreground="white")]
 ink = dict(color="0.15", linewidth=1.0, path_effects=halo)
+rng = np.random.default_rng(0)                       # fixed jitter, so reruns match
 
-def layers(data, **kw):                    # points first, then the box on top
-    ax, order = plt.gca(), list(data["leaf"].unique())
-    for outside, color, size, alpha, z in [(False, BASE, 4, 0.45, 1), (True, ACCENT, 6, 0.95, 2)]:
-        sns.stripplot(data=data[data["outside"] == outside], x="leaf", y="value",
-                      order=order, color=color, size=size, alpha=alpha,
-                      jitter=0.25, zorder=z, ax=ax)
-    sns.boxplot(data=data, x="leaf", y="value", order=order, width=0.55, fill=False,
-                showfliers=False, boxprops=ink, whiskerprops=ink, capprops=ink,
-                medianprops={**ink, "linewidth": 1.8}, zorder=3, ax=ax)
+fig, axes = plt.subplots(1 + len(responses), 1, sharex=True,
+                         figsize=(max(6, 0.7 * len(order) + 1.6), 0.3 * top + 2.6 * len(responses)),
+                         gridspec_kw=dict(height_ratios=[0.3 * top] + [2.6] * len(responses), hspace=0.05))
+hax = axes[0]                                        # the header: its own axes, sharing x
+hax.set(xlim=(-0.5, len(order) - 0.5), ylim=(0, top))
+hax.axis("off")
+for d, y0, h in header_rows():
+    leaf = d == nf - 1
+    for s in spans(d).itertuples():
+        hax.add_patch(Rectangle((s.x0 - 0.47, y0 + 0.05), s.x1 - s.x0 + 0.94, h - 0.1,
+                                facecolor="0.89" if d == 0 else "0.94", edgecolor="none"))
+        mid = (s.x0 + s.x1) / 2
+        hax.text(mid, y0 + h / 2 + (0.22 if leaf else 0), str(s.label),
+                 ha="center", va="center", fontsize=9)
+        if leaf:
+            hax.text(mid, y0 + h / 2 - 0.38, f"n={leaves['n'][s.x0]}",
+                     ha="center", va="center", fontsize=7.5, color="0.4")
+    hax.annotate(names[factors[d]], (-0.5, y0 + h / 2), xytext=(-6, 0), textcoords="offset points",
+                 ha="right", va="center", fontsize=9, color="0.4", annotation_clip=False)
 
-g = sns.FacetGrid(long, row="response", col="line",
-                  sharex=False, sharey="row",          # each line shows only its own chambers
-                  height=3.2, aspect=1.4)
-g.map_dataframe(layers)
-g.set_titles("{row_name} | {col_var} = {col_name}")
-g.set_axis_labels("", "value")
-g.savefig("multi_vari.png", dpi=300, bbox_inches="tight")
+boxed = list(leaves.index[leaves["n"] >= 5])         # below 5, points only
+for ax, resp in zip(axes[1:], responses):
+    vals = [plot_df.loc[plot_df["path"] == p, resp].to_numpy() for p in order]
+    for x, v in enumerate(vals):                     # 1. every point; accent beyond the whiskers
+        out = beyond_whiskers(v, method="linear")    # matplotlib's quantile rule
+        jx = x + rng.uniform(-0.22, 0.22, len(v))
+        ax.scatter(jx[~out], v[~out], s=14, color=BASE, alpha=0.45, linewidths=0, zorder=1)
+        ax.scatter(jx[out], v[out], s=26, color=ACCENT, alpha=0.95, linewidths=0, zorder=2)
+    ax.boxplot([vals[x] for x in boxed], positions=boxed, widths=0.55, showfliers=False,
+               manage_ticks=False, boxprops=ink, whiskerprops=ink, capprops=ink,
+               medianprops={**ink, "linewidth": 1.8}, zorder=3)   # 2. box on top, with a halo
+    for d in range(nf - 1):                          # strong outer, faint inner dividers
+        for b in spans(d)["x1"].to_numpy()[:-1] + 0.5:
+            ax.axvline(b, color="0.66" if d == 0 else "0.88", linewidth=1.2 if d == 0 else 0.8, zorder=0)
+    ax.set_ylabel(resp)
+    ax.tick_params(axis="x", bottom=False, labelbottom=False)
+    ax.grid(axis="y", color="0.93", zorder=0)
+    ax.spines[["top", "right"]].set_visible(False)
+hax.set_title(f"{' / '.join(responses)} by {' › '.join(factors)}", loc="left", fontsize=11, pad=4)
+fig.align_ylabels(axes[1:])
+fig.savefig("multi_vari.png", dpi=200, bbox_inches="tight")
 ```
 
-- `sharex=False` keeps nested chambers inside their own line. Use
-  `sharex=True` for a crossed factor.
-- Each leaf gets its own x position, labelled chamber over bin. The boxes
-  need no hue colour, so colour stays free for the points and the accent.
-- `zorder=3` puts the box lines above the points. The white `path_effects`
-  stroke is the halo that keeps them readable.
+- The header is its own axes on top, sharing x with the panels, so its cells
+  line up with the boxes at any figure size. The figure is sized at
+  ~0.7 in per leaf so the range labels don't touch.
+- The points go down first (`zorder` 1 and 2) and the boxes go on top
+  (`zorder=3`). The white `path_effects` stroke is the halo.
 - `showfliers=False` hides matplotlib's own outlier markers, because the
-  strip layers already draw every point.
-- Pass the `order` explicitly: if a facet has no outliers for one leaf, an
-  unordered second `stripplot` would shift its points onto the wrong box.
+  scatter already draws every point. The accent uses matplotlib's rule
+  (`"linear"`).
+- `manage_ticks=False` stops `boxplot` from relabelling the x-axis; the
+  header carries the labels.
 - A PNG can't be rescaled. If a few extreme values flatten a panel, set that
   row's range yourself (`ax.set_ylim` from robust quantiles) and give the
   number of points outside it in the caption. When the reader needs to
@@ -329,21 +457,24 @@ g.savefig("multi_vari.png", dpi=300, bbox_inches="tight")
 - The boxes use matplotlib's quantile rule. Report numbers from the `stats`
   table, not from the picture.
 
-## Stacked-header HTML — when the layout itself matters
+## Custom HTML — typed ranges and editable cut points
 
-Some layouts need a custom page instead of Plotly:
-- the hierarchy must read top-down above the plot (JMP Graph Builder's Group X layout, or a layout sketched on a whiteboard);
-- more than two label levels have to sit in one strip;
-- readers need to change the cut points themselves;
-- the page must work on a phone.
+The Plotly recipe already gives the stacked header, value-axis zoom and a
+phone layout. Build a custom page only when readers need something it can't
+do:
+- type an exact y range or step the zoom with buttons, with off-scale points
+  pinned at the panel edge and counted;
+- change the cut points themselves;
+- a dark theme that follows the system setting.
 
 In those cases generate a self-contained HTML page for the task (house style
 in `rca-reporting.md` § 7b) and don't bundle a template. The layout contract:
 
-- **Header.** One row per factor above the plot, outermost first, with the
-  factor name in a left label column. Each header label spans its children
-  exactly, and leaf width = plot width ÷ number of leaves. The leaf row
-  shows the bin range (`≤ 200`, `200–400`, `> 400`), not just "range 1".
+- **Header.** The same header as the library recipes (header layout above):
+  one row per factor, outermost first, factor names in a left label column.
+  Each header label spans its children exactly, and leaf width = plot
+  width ÷ number of leaves. The leaf row shows the bin range (`≤ 200`,
+  `200–400`, `> 400`), not just "range 1".
 - **Points, then boxes.** Draw every raw point first, jittered across the
   box width, at radius ~3 (~2.5 on phones) and opacity ~0.45 in the base
   colour. Points beyond the whiskers use the accent at radius ~3.5, opaque.
@@ -492,6 +623,8 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Crossed factor drawn as nested | One chamber split across columns reads as different units | Crosstab check (step 3) |
 | Duplicate units | Inflated n, narrow boxes | Dedupe on the unit key; report rows in vs. out |
 | Box drawn without its points | n, gaps, clusters and a second mode disappear | Draw every point (Drawing rules) |
+| Levels only as tick labels or facet titles | The reader pieces each box's path together; a third level has nowhere to go | Stacked header above the plot (header layout) |
+| Header cells placed separately from the boxes | A label sits over the wrong box after a sort or a dropped leaf | One `leaves` table drives both |
 | Points drawn over a box of the same colour | The box and median vanish into dense points | Points first, then the box on top in a contrasting ink with a halo |
 | Value axis fixed in an interactive chart | A dense leaf or the tails can't be read without redrawing | Keep the value axis zoomable; fix only the categorical axis |
 | Accent flagged with a different quantile rule from the box | Highlighted points sit inside a whisker | Flag with the drawing tool's rule (Drawing rules table) |
@@ -510,6 +643,6 @@ Then confirm on held-out lots or with a designed experiment before acting
 | Join factors | Tables > Join, or Virtual Join | `pd.merge(..., validate="many_to_one")` |
 | Nested vs. crossed | Tabulate | `pd.crosstab` |
 | Bin a continuous factor | Cols > Utilities > Make Binning Formula | `pd.cut`, `pd.qcut` |
-| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly recipe above |
+| Draw | Variability / Attribute Gauge Chart (Show Box Plots); Graph Builder with Group X | Plotly or matplotlib recipe above (stacked header) |
 | Variance components | Variability Chart > Variance Components | `smf.mixedlm` |
 | Tests | Fit Model; Fit Y by X > Compare Means | `smf.ols` + `anova_lm`, `pairwise_tukeyhsd` |

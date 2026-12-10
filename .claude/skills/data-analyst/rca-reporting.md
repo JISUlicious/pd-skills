@@ -166,12 +166,13 @@ for anything a stakeholder sees.
 
 **One file. `.html`. Self-contained.**
 
-- Single `<html>` document. No external CSS, no external JS beyond the Plotly CDN.
+- Single `<html>` document. No external CSS or JS: plotly.js goes inside the file, so the report opens offline and in viewers that block outside scripts (many chat and file-preview apps show a blank chart or "Script error" otherwise).
 - Inline `<style>` block with the CSS below (verbatim; adjust palette only if brand-mandated).
-- Plotly figures embedded via `fig.to_html(include_plotlyjs="cdn", full_html=False)` — first fragment loads the CDN; subsequent fragments use `include_plotlyjs=False`.
+- Plotly figures embedded via `fig.to_html(include_plotlyjs=True, full_html=False)` — the first fragment carries plotly.js (~4.8 MB); subsequent fragments use `include_plotlyjs=False`.
 - Matplotlib fallback plots: base64 `<img src="data:image/png;base64,…">`.
 - Zero JavaScript beyond Plotly. Report degrades gracefully to numbers+tables if Plotly won't run.
-- File size target: < 500 KB. Above that, move heavy plots to `_appendix.html` linked from § Appendix.
+- Some previewers, phone apps especially, show a multi-MB HTML file as source text: send a PNG of the headline chart with it, or host the page.
+- File size target: < 500 KB on top of plotly.js. Above that, move heavy plots to `_appendix.html` (with its own copy of plotly.js) linked from § Appendix.
 
 ### CSS block — verbatim
 
@@ -273,8 +274,8 @@ payload = {
     "cannot_rule_out": ["Supplier material drift (no per-lot data)", ...],
 }
 
-# 2. Render Plotly fragments (CDN loaded on first fragment only)
-fig1_html = fig_metric_over_time.to_html(include_plotlyjs="cdn",  full_html=False)
+# 2. Render Plotly fragments (plotly.js embedded in the first fragment only)
+fig1_html = fig_metric_over_time.to_html(include_plotlyjs=True,  full_html=False)
 fig2_html = fig_quintile_bar.to_html(include_plotlyjs=False, full_html=False)
 
 # 3. Assemble the file with an f-string template. Structure follows the
@@ -342,9 +343,9 @@ Calibration reference. Top of a rendered report as HTML source:
 - [ ] Numbers in TL;DR match numbers in the body verbatim
 - [ ] Every table is a real `<table>`, never a plot image of a table
 - [ ] `<details>` collapsibles cover only Data & methods + Appendix
-- [ ] Plotly `include_plotlyjs="cdn"` on the first figure only
+- [ ] plotly.js embedded once: `include_plotlyjs=True` on the first figure, `False` after; no CDN
 - [ ] No absolute file paths in `<img src>` or `<a href>` (all base64 or relative)
-- [ ] File size under 500 KB
+- [ ] File size under 500 KB on top of plotly.js
 
 ### Three failure modes (HTML-specific)
 
