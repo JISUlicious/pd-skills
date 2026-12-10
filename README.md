@@ -2,28 +2,27 @@
 
 A pandas >= 2.3 expert data-analyst skill for Claude Code (and any agent
 that consumes the [Anthropic Agent Skills format](https://docs.anthropic.com/en/docs/claude-code/skills)).
-Available in **English** and **Korean**.
+The skill itself is English. A Korean translation of its documents lives in
+[`translations/ko/`](translations/ko/README.md) for reading; it is not a skill
+and is never installed.
 
 ## Install
 
 Via the [vercel-labs/skills CLI](https://github.com/vercel-labs/skills):
 
 ```bash
-# Default — installs both variants
 npx skills add JISUlicious/pd-skills
-
-# Or pick a specific variant
-npx skills add JISUlicious/pd-skills -s data-analyst       # English only
-npx skills add JISUlicious/pd-skills -s data-analyst-ko    # Korean only
 ```
 
 For Claude Code users without the CLI:
 
 ```bash
 git clone https://github.com/JISUlicious/pd-skills.git
-cp -r pd-skills/.claude/skills/data-analyst    ~/.claude/skills/   # or project-local
-cp -r pd-skills/.claude/skills/data-analyst-ko ~/.claude/skills/
+cp -r pd-skills/.claude/skills/data-analyst ~/.claude/skills/   # or project-local
 ```
+
+The skill answers in the user's language, so Korean users install the same
+English skill.
 
 ## What's inside
 
@@ -55,8 +54,11 @@ importance (associational) and root-cause analysis (causal). Highlights:
   Diagnostics (collinearity, null audit, leakage, cluster representative,
   plus a combined audit) as CLI probes on pandas/numpy/scipy only, with a
   0 / 1 / 2 exit-code contract and `--json` output for agents and CI.
-- **Plotly default** — interactive HTML by default; matplotlib/seaborn as
-  fallback for static publication figures.
+- **Plotly default** — interactive HTML by default, with plotly.js inside
+  the file so it opens offline; matplotlib/seaborn as fallback for static
+  publication figures. Includes a multi-vari chart recipe (nested box plots
+  across a factor hierarchy under a stacked level header, JMP-matching
+  quantiles, variance components).
 - **pandas 3.0 compliant** — no `inplace=True`, CoW-safe, lowercase
   frequency aliases, dtype-aware nullable types.
 
@@ -64,14 +66,25 @@ importance (associational) and root-cause analysis (causal). Highlights:
 
 | Skill name | Path | Language |
 |---|---|---|
-| `data-analyst` | `.claude/skills/data-analyst/` | English (source of truth) |
-| `data-analyst-ko` | `.claude/skills/data-analyst-ko/` | Korean (translation, synced from `skills-ko/data-analyst/`) |
+| `data-analyst` | `.claude/skills/data-analyst/` | English |
 
-The Korean translation is structurally 1:1 with the English source. Code
-blocks are byte-identical (only inline `# comments` translated). When the
-English version updates, the corresponding Korean file is synced via diff
-translation — see [`skills-ko/README.md`](skills-ko/README.md) for the
-maintenance workflow.
+### Korean translation (reference only)
+
+`translations/ko/data-analyst/` is a Korean translation of every document in
+the skill, kept 1:1 with the English files so it can be synced by diff. Code
+blocks match the English ones; only `# comments` are translated. It is for
+reading, not installing:
+
+- It sits outside `.claude/skills/` and is not listed in
+  `.claude-plugin/marketplace.json`.
+- Its main file is `SKILL.ko.md`, not `SKILL.md`. The skills CLI searches
+  subfolders for `SKILL.md`, so this name keeps it out of every install.
+- The runnable probes are not copied; only `scripts/README.md` is
+  translated.
+
+Installing two language variants side by side made them compete for the
+same requests, and the Korean folder name did not match its `name`. See
+[`translations/ko/README.md`](translations/ko/README.md) for the sync workflow.
 
 ## Verification artifacts
 
@@ -92,6 +105,11 @@ each diagnostic capability:
 - `cluster_selector_test.py` — cluster-representative selector (5
   priority rules)
 
+The skill also ships A/B evaluation scenarios in
+[`.claude/skills/data-analyst/evals/`](.claude/skills/data-analyst/evals/README.md):
+three tasks on seeded synthetic data, each run with and without the skill,
+with the latest pass rates in `results.md` there.
+
 These also serve as worked examples of how to apply the skill to a fresh
 dataset. The probes under `scripts/` are calibrated against the same Ames
 dataset; their expected findings are listed in
@@ -103,26 +121,41 @@ dataset; their expected findings are listed in
 .
 ├── .claude/
 │   └── skills/
-│       ├── data-analyst/         ← English skill (Anthropic Agent Skills spec)
-│       │   └── scripts/          ← runnable Pre-Modeling Diagnostic probes
-│       └── data-analyst-ko/      ← Korean skill (auto-discovered)
+│       └── data-analyst/         ← the skill (Anthropic Agent Skills spec)
+│           ├── scripts/          ← runnable Pre-Modeling Diagnostic probes
+│           └── evals/            ← evaluation scenarios (not loaded at run time)
 ├── .claude-plugin/
 │   └── marketplace.json          ← explicit manifest for the skills CLI
-├── skills-ko/
-│   ├── README.md                 ← Korean translation maintenance guide
-│   └── data-analyst/             ← Korean source-of-truth (kept in sync)
+├── translations/
+│   └── ko/                       ← Korean translation, reference only (not installed)
+│       ├── README.md             ← translation maintenance guide
+│       └── data-analyst/         ← SKILL.ko.md + translated reference files
 └── analysis/                     ← worked examples / verification scripts
 ```
 
 ## Compatibility
 
+**Portability grade: P0 (portable).** The frontmatter stays within the six
+fields of the open Agent Skills spec (it uses `name`, `description`,
+`license`, `compatibility` and `metadata`), every `metadata` value is a
+string, and the body is plain markdown plus bundled scripts. No
+Claude Code–only features (dynamic context injection, `$ARGUMENTS`,
+`context: fork`) are used, so the skill loads unchanged in Claude Code,
+claude.ai, the API, and other agents that read Agent Skills.
+
 - **Claude Code** — auto-discovered from `.claude/skills/`
 - **vercel-labs/skills CLI** — auto-discovered + explicit manifest
-- **Cursor / other agents** — copy `.claude/skills/data-analyst*/` to the
-  agent-specific path (e.g. `.cursor/skills/`); the skill format is
-  agent-agnostic
+- **Cursor / other agents** — copy `.claude/skills/data-analyst/` to the
+  agent-specific path (e.g. `.cursor/skills/`)
+- **Runtime** — needs Python with pandas 2.3+ and the packages listed in
+  the `compatibility` field of `SKILL.md`. Surfaces without network access
+  (for example, API code execution) can only use what is preinstalled.
 
 ## License & attribution
+
+[MIT](LICENSE). The skill folder carries its own copy as
+`.claude/skills/data-analyst/LICENSE.txt`, so the license travels with any
+install.
 
 Skill methodology authored by jisu (@JISUlicious). Empirical validation
 on public datasets:

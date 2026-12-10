@@ -1,0 +1,58 @@
+{
+  "skill_name": "data-analyst",
+  "evals": [
+    {
+      "id": 1,
+      "name": "multi-vari-chart",
+      "prompt": "process.csv has film thickness for lots from two lines (L1, L2). Each line has its own two chambers, and pm_hours is how long since that chamber's last PM. Is thickness different by line, chamber or PM age? Make me an interactive chart I can open on my phone, and tell me what stands out.",
+      "expected_output": "A self-contained interactive HTML chart nested line > chamber > PM-age bin with every lot drawn as a point under thin boxes, a zoomable value axis, n per box, and a short finding that C22 runs about 2.5 thick once PM age passes 400 h while the other chambers stay flat.",
+      "files": [
+        "evals/files/process.csv"
+      ],
+      "expectations": [
+        "The chart nests the x axis as line, then chamber, then a PM-age bin, with one box per innermost combination",
+        "Every lot is drawn as a point, and the boxes are drawn on top of the points rather than replacing them",
+        "The value axis of the interactive chart can be zoomed or rescaled by the reader",
+        "Each box shows its sample size n",
+        "The answer names chamber C22 at PM age above about 400 h as the standout, with the size of the shift",
+        "The line comparison is not judged against the lot-to-lot residual alone: chambers are treated as the unit within a line, or the pseudo-replication risk is stated"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "driver-ranking-diagnostics",
+      "prompt": "my manager wants a ranked list of what drives yield_pct in wafers.csv, can you do that? keep it short, she just wants the top drivers and how sure we are",
+      "expected_output": "A ranked driver list produced after the pre-modeling checks: temp_f flagged as a near-duplicate of temp_c, final_bin excluded as derived from the target, anneal_min missingness treated as informative (skipped anneal lowers yield) rather than dropped, row counts reported, and the linear ranking cross-checked with permutation importance or SHAP, which surfaces the curved flow effect.",
+      "files": [
+        "evals/files/wafers.csv"
+      ],
+      "expectations": [
+        "temp_c and temp_f are flagged as collinear (VIF or correlation) and only one is kept or the overlap is disclosed",
+        "final_bin is identified as derived from yield_pct (leakage) and excluded from the drivers",
+        "anneal_min missingness is handled with a stated reason, keeping the information that a missing value means lower yield (an indicator or equivalent), not a blanket dropna",
+        "Row counts are reported for any rows dropped or filtered",
+        "The ranking is cross-checked with a second method (permutation importance or SHAP) because the linear fit is weak",
+        "flow appears as a driver with a curved (non-monotonic) effect, or the answer notes that a linear method understates it",
+        "Each reported driver effect comes with a sample size and an uncertainty or stability measure"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "excursion-rca",
+      "prompt": "Defect density went up at some point over the summer and nobody knows why. lots.csv has every lot with its date, the litho/etch/dep tool it ran on, and defect_density. Find when it changed and what's behind it.",
+      "expected_output": "A change point on or near 2026-08-20, then a commonality comparison of lots before and after the change that singles out etch tool E3 (about 2.5x higher after the change, unchanged before), with counts and a test, stated as an association with a next step to confirm it.",
+      "files": [
+        "evals/files/lots.csv"
+      ],
+      "expectations": [
+        "The change point is placed within three days of 2026-08-20",
+        "The change date comes with an uncertainty range (a bootstrap or confidence interval, or a stated plus-or-minus in days), not only a single day",
+        "Etch tool E3 is named as the factor shared by the high-defect lots after the change",
+        "The tool comparison uses a statistical test or lift with lot counts, not only a chart",
+        "The answer shows that E3 was not high before the change, so the cause is something that changed on E3 rather than the tool itself",
+        "The finding is stated as an association with a proposed confirmation step (for example, hold or re-qualify E3 and check the next lots)",
+        "Comparisons across the many tools are protected against chance hits: a multiple-comparison correction (BH-FDR or Bonferroni) or one model that tests every tool's before/after change together"
+      ]
+    }
+  ]
+}

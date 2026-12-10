@@ -39,9 +39,15 @@ Escalate from linear → tree-based importance when **any** of these hold:
 | Stakeholder asks "why is *this individual* high/low?" | β is population-level; SHAP is per-row |
 | Predictors are heavily skewed, zero-inflated, or clipped | OLS coefficient inference is biased; trees are robust |
 | Spearman ρ ranking and standardized β ranking disagree | The two views need a third lens to arbitrate |
+| A quick tree model's cross-validated R² beats the linear model's by ≥ 0.1 | A tenth of the variance is structure the linear fit cannot see, usually a curve or an interaction in one feature. Passing the R² < 0.4 row does not rule this out |
 
 If none of these hold, **stop and report the linear result** — adding ML
 adds dependency cost and interpretation overhead with no insight gain.
+The tree-model row is cheap to check: a 5-fold cross-validated
+`HistGradientBoostingRegressor` on the same columns takes seconds. Check
+residual curvature against **every** predictor too, not only the ones the
+linear ranking put on top: a U-shaped effect has a near-zero slope, so it
+lands at the bottom of a linear ranking.
 
 ## Setup — Optional Dependencies
 
@@ -398,7 +404,7 @@ PRE-FIT — always run these first:
 Linear analysis done (Spearman ρ + std β + ΔR²)?
    ↓ no  → run that first (statistical-analysis.md)
    ↓ yes
-R² ≥ 0.4 and rankings stable?
+R² ≥ 0.4, rankings stable, and a quick tree model's CV R² within 0.1 of linear?
    ↓ yes → STOP. Report linear result. ML adds no value here.
    ↓ no
 Run XGBoost + permutation + SHAP cross-check.
@@ -408,7 +414,9 @@ Methods agree (Spearman rank-corr ≥ 0.8)?
    ↓ no
 Investigate disagreement:
    - Collinearity?  → drop redundant feature, rerun.
-   - Non-linearity? → SHAP dependence plot, report shape.
+   - Non-linearity? → SHAP dependence plot, report shape, and rank the
+                      feature by its SHAP or permutation importance,
+                      not its linear slope.
    - Interaction?   → SHAP interaction values on subsample, report pair.
 Report all three rankings + the interpretation that resolves them.
 ```
