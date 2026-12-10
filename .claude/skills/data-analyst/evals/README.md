@@ -6,7 +6,7 @@ root), so nothing here is loaded at run time.
 
 | id | Scenario | File | Known answer hidden in the data |
 |---|---|---|---|
-| 1 | Multi-vari chart | `files/process.csv` | Chamber C22 runs ~2.5 thick once PM age passes 400 h |
+| 1 | Nested box plot | `files/process.csv` | Chamber C22 runs ~2.5 thick once PM age passes 400 h |
 | 2 | Driver ranking | `files/wafers.csv` | `temp_f` duplicates `temp_c`; `final_bin` is cut from the target; a missing `anneal_min` means the anneal was skipped (−3 yield); `flow` has a curved effect a linear fit misses |
 | 3 | Excursion RCA | `files/lots.csv` | Defect density steps up on 2026-08-20, only on etch tool E3 (×2.5) |
 

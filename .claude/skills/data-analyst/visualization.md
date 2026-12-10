@@ -135,11 +135,11 @@ fig = px.violin(df, x="region", y="revenue", color="region",
 fig.show()
 ```
 
-### Nested Box Plots Across a Factor Hierarchy (Multi-Vari Chart)
+### Nested Box Plots Across a Factor Hierarchy
 
 One response split by nested factors, one box per leaf (innermost
-combination of levels): a multi-vari chart, which JMP calls the Variability
-Chart. Use it to see *which level* of a hierarchy carries the variation,
+combination of levels), close to JMP's Variability Chart with box plots
+turned on. Use it to see *which level* of a hierarchy carries the variation,
 e.g. line › chamber › hours-since-PM range. For a quick look, two levels fit
 on Plotly's `multicategory` axis:
 
@@ -161,7 +161,7 @@ fig.show()
 This puts the levels under the plot. Anything you hand over uses the
 stacked header above the plot instead: one row per factor, any number of
 levels, the bin range and n in each leaf cell, and a phone layout.
-`multi-vari-chart.md` has it for Plotly and matplotlib. It also covers a
+`nested-box-plot.md` has it for Plotly and matplotlib. It also covers a
 second response stacked below, quantiles that match JMP, an accent colour
 for points beyond the whiskers, binning a continuous factor, and the tests
 that confirm what the chart suggests.
@@ -425,12 +425,12 @@ def format_yaxis_pct(ax):
   a value axis and reset it. Plotly does this by default, so never set
   `fixedrange=True` on a value axis. Set it on a categorical axis instead,
   so a drag rescales only the values; double-click resets. A hand-built HTML
-  chart needs its own controls (contract in `multi-vari-chart.md`). A static
+  chart needs its own controls (contract in `nested-box-plot.md`). A static
   PNG can't be rescaled, so choose its range deliberately and say so in the
   caption.
 - **Choose the right chart:** line for trends, bar for comparison, scatter
   for correlation, histogram for distribution, box/violin for distribution
-  comparison across groups, nested box plots (multi-vari) for where
+  comparison across groups, nested box plots for where
   variation sits in a factor hierarchy, heatmap for matrix data, treemap
   for hierarchical proportions.
 - **Box plots always carry their points:** jittered, ~5 px, opacity ~0.45.
@@ -438,7 +438,7 @@ def format_yaxis_pct(ax):
   the box on top in a contrasting neutral ink, unfilled, so it stays
   readable. To highlight the points beyond the whiskers in an accent
   colour, flag them with the drawing tool's quantile rule (table in
-  `multi-vari-chart.md`).
+  `nested-box-plot.md`).
 - **Label everything:** title, axis labels, units, data source. Plotly
   hover labels reduce the need for in-figure annotations but don't replace
   axis labels.

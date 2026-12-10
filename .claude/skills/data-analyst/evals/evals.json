@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "name": "multi-vari-chart",
+      "name": "nested-box-plot",
       "prompt": "process.csv has film thickness for lots from two lines (L1, L2). Each line has its own two chambers, and pm_hours is how long since that chamber's last PM. Is thickness different by line, chamber or PM age? Make me an interactive chart I can open on my phone, and tell me what stands out.",
       "expected_output": "A self-contained interactive HTML chart nested line > chamber > PM-age bin with every lot drawn as a point under thin boxes, a zoomable value axis, n per box, and a short finding that C22 runs about 2.5 thick once PM age passes 400 h while the other chambers stay flat.",
       "files": [

@@ -5,7 +5,7 @@ description: >
   통계, 차트. 사용자가 데이터프레임이나 CSV·Parquet·Excel 파일을 가져와
   분석을 맡기거나, 지표가 왜 움직였는지 묻거나, 수율·불량 조사, 공정 이상,
   근본 원인, 피처 중요도나 드라이버 분석, 변화점, 관리도나 SPC(Shewhart,
-  EWMA, Cp/Cpk), 그룹을 비교하는 박스플롯이나 멀티바리 차트, 웨이퍼 맵,
+  EWMA, Cp/Cpk), 그룹을 비교하는 박스플롯(인자 계층별 중첩 박스플롯 포함), 웨이퍼 맵,
   파레토·어골도·5-Why, DOE나 ANOVA, 인과 추론(DiD, 성향점수 매칭, dowhy),
   다중공선성(VIF), XGBoost/SHAP, 8D/CAPA 보고서를 언급하면 "pandas"나
   "분석"이라고 말하지 않아도 이 스킬을 씁니다. 스프레드시트 파일을 만들거나
@@ -55,7 +55,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 | 피처 중요도 (`feature-importance.md`) | `xgboost shap` (macOS에서는 `brew install libomp`도) |
 | 변화점과 공통성 (`root-cause-analysis.md`, `rca-commonality.md`) | `ruptures mlxtend` |
 | 인과 추론과 인과 발견 (`rca-causal-analysis.md`) | `dowhy causal-learn` |
-| 멀티바리 사후 검정 (`multi-vari-chart.md`) | `scikit-posthocs` |
+| 중첩 박스플롯 사후 검정 (`nested-box-plot.md`) | `scikit-posthocs` |
 | 웨이퍼 맵 공간 통계 (`rca-wafer-spatial.md`) | `pointpats` |
 
 패키지를 설치할 수 없으면(예: 네트워크 접근이 없을 때) 조용히 건너뛰지 말고
@@ -90,7 +90,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 | 기술통계, 가설 검정, A/B 테스트 | `statistical-analysis.md` |
 | Dtype, PyArrow, 메모리, 벡터화, CoW | `performance-optimization.md` |
 | Plotly(기본), Matplotlib & Seaborn(정적), 대시보드 | `visualization.md` |
-| 멀티바리 차트 — 인자 계층별 중첩 박스플롯(JMP Variability Chart), 응답 쌓기 | `multi-vari-chart.md` |
+| 인자 계층별 중첩 박스플롯(JMP Variability Chart에 박스플롯을 켠 그림에 가까움), 응답 쌓기 | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable 타입, pipe | `advanced-pandas.md` |
 | VIF / 다중공선성 / 혼합 타입 결합 / 클러스터 대표 선택 | `collinearity-diagnostics.md` |
 | 특성 중요도 에스컬레이션 + 진단(왜도, 결측) + 누수 + 보고 | `feature-importance.md` |
@@ -110,7 +110,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 **데이터 정제**: `data-cleaning.md`, `indexing-selection.md`
 **피처 엔지니어링**: `data-transformation.md`, `time-series.md`
 **통계 분석**: `statistical-analysis.md`, `visualization.md`
-**중첩된 인자 수준별 응답 비교 (멀티바리 차트 / 중첩 박스플롯)**: `multi-vari-chart.md`, `visualization.md`
+**중첩된 인자 수준별 응답 비교 (중첩 박스플롯)**: `nested-box-plot.md`, `visualization.md`
 **피처 중요도 / 비선형 드라이버**: `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 **RCA — 변화점 / SPC / 안티패턴 / 종단 간 워크플로**: `root-cause-analysis.md`
 **RCA 공통성 (어떤 센서 / 요인이 이동했는가)**: `root-cause-analysis.md`, `rca-commonality.md`

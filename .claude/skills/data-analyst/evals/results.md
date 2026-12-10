@@ -13,7 +13,7 @@ the run wrote meet the expectation as written.
 
 | Scenario | Sonnet + skill | Sonnet baseline | Haiku + skill |
 |---|---|---|---|
-| 1 Multi-vari chart (6) | 6 | 2 | 6 |
+| 1 Nested box plot (6) | 6 | 2 | 6 |
 | 2 Driver ranking (7), first run | 6 | 7 | 7 |
 | 2 Driver ranking (7), after the fix below | 7 | — | — |
 | 3 Excursion RCA (7), rerun | 6 | 5 | — |
@@ -26,7 +26,7 @@ Not run: Haiku baseline and any Opus arm.
 
 ## What each scenario showed
 
-**1 Multi-vari chart: discriminating.** Without the skill, Sonnet drew one
+**1 Nested box plot: discriminating.** Without the skill, Sonnet drew one
 box per chamber with PM age in a separate scatter. It had no nesting, no n
 under the boxes, points drawn over the boxes in the same colour, and no
 check of the line effect against chamber-to-chamber spread. Both skill runs
@@ -62,7 +62,8 @@ the skill's upstream-tracing rule.
 ## Transcript notes
 
 - Every skill run opened the right reference file for its task:
-  `multi-vari-chart.md`, `feature-importance.md`, `root-cause-analysis.md`.
+  `multi-vari-chart.md` (now `nested-box-plot.md`), `feature-importance.md`,
+  `root-cause-analysis.md`.
 - Long reference files were often read only in part, for example the first
   ~250 lines of `feature-importance.md` or the first 60 lines of
   `rca-commonality.md`. Rules that change the answer belong near the top of a

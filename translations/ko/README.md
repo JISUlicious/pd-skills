@@ -23,7 +23,7 @@ translations/ko/
     ├── statistical-analysis.md
     ├── performance-optimization.md
     ├── visualization.md
-    ├── multi-vari-chart.md
+    ├── nested-box-plot.md
     ├── advanced-pandas.md
     ├── collinearity-diagnostics.md
     ├── feature-importance.md
@@ -139,4 +139,4 @@ git commit -m "Sync Korean translation: <영문 원본 commit hash>"
 | permutation importance | 순열 중요도 (permutation importance) |
 | informative missingness | 정보 있는 결측 (informative missingness) |
 | tautology | 동어반복 (tautology) |
-| leaf (multi-vari) | 칸 (leaf) — 가장 안쪽 인자 수준 조합 |
+| leaf (nested box plot) | 칸 (leaf) — 가장 안쪽 인자 수준 조합 |

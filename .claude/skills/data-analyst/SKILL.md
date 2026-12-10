@@ -7,7 +7,7 @@ description: >
   analyze, asks why a metric moved, or mentions yield or defect
   investigations, process excursions, root causes, feature importance or driver analysis,
   change-points, control charts or SPC (Shewhart, EWMA, Cp/Cpk), box plots
-  or multi-vari charts comparing groups, wafer maps, Pareto, Fishbone or
+  comparing groups (nested box plots across factor levels too), wafer maps, Pareto, Fishbone or
   5-Why, DOE or ANOVA, causal inference (DiD, propensity matching, dowhy),
   multicollinearity (VIF), XGBoost/SHAP, or 8D/CAPA reports — even when
   they don't say "pandas" or "analysis". Not for building or reformatting
@@ -56,7 +56,7 @@ workflows need more; install those when you reach the workflow:
 | Feature importance (`feature-importance.md`) | `xgboost shap` (on macOS also `brew install libomp`) |
 | Change points and commonality (`root-cause-analysis.md`, `rca-commonality.md`) | `ruptures mlxtend` |
 | Causal inference and discovery (`rca-causal-analysis.md`) | `dowhy causal-learn` |
-| Multi-vari post-hoc tests (`multi-vari-chart.md`) | `scikit-posthocs` |
+| Nested box plot post-hoc tests (`nested-box-plot.md`) | `scikit-posthocs` |
 | Wafer-map spatial statistics (`rca-wafer-spatial.md`) | `pointpats` |
 
 If a package can't be installed (for example, no network access), say which
@@ -90,7 +90,7 @@ quality static output.
 | Descriptive stats, hypothesis tests, A/B tests | `statistical-analysis.md` |
 | Dtypes, PyArrow, memory, vectorization, CoW | `performance-optimization.md` |
 | Plotly (default), Matplotlib & Seaborn (static), dashboards | `visualization.md` |
-| Multi-vari chart — nested box plots across a factor hierarchy (JMP Variability Chart), stacked responses | `multi-vari-chart.md` |
+| Nested box plots across a factor hierarchy (close to JMP Variability Chart with box plots), stacked responses | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable types, pipe | `advanced-pandas.md` |
 | VIF / multicollinearity / mixed-type binding / cluster-representative selection | `collinearity-diagnostics.md` |
 | Feature-importance escalation + diagnostics (skew, null) + leakage + reporting | `feature-importance.md` |
@@ -110,7 +110,7 @@ For **VIF / multicollinearity / choosing which correlated feature to keep**: rea
 For **data cleaning**: read `data-cleaning.md`, `indexing-selection.md`
 For **feature engineering**: read `data-transformation.md`, `time-series.md`
 For **statistical analysis**: read `statistical-analysis.md`, `visualization.md`
-For **comparing a response across nested factor levels (multi-vari chart / nested box plots)**: read `multi-vari-chart.md`, `visualization.md`
+For **comparing a response across nested factor levels (nested box plots)**: read `nested-box-plot.md`, `visualization.md`
 For **feature importance / non-linear drivers**: read `feature-importance.md`, `importance-methods.md`, `statistical-analysis.md`
 For **RCA — change-point / SPC / anti-patterns / end-to-end workflow**: read `root-cause-analysis.md`
 For **RCA commonality (which sensors / factors shifted)**: read `root-cause-analysis.md`, `rca-commonality.md`

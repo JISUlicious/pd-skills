@@ -1,14 +1,18 @@
-# Multi-Vari Chart — Nested Box Plots Across a Factor Hierarchy
+# Nested Box Plots Across a Factor Hierarchy
 
 One response, split by a hierarchy of categorical factors (outer → inner),
 one box per leaf (the innermost combination of factor levels), with the
-levels written as a stacked header above the plot. Quality engineering calls this a **multi-vari chart** (Minitab:
-*Stat > Quality Tools > Multi-Vari Chart*). JMP's version is the
-**Variability Chart**, with box plots turned on through *Show Box Plots*. In
-general statistics it is a **nested** or **grouped box plot**. Its job is to
-show *which level of the hierarchy carries the variation*: between lines,
-between chambers within a line, or inside one chamber across a range of a
+levels written as a stacked header above the plot. In general statistics
+this is a **nested** or **grouped box plot**. Its job is to show *which
+level of the hierarchy carries the variation*: between lines, between
+chambers within a line, or inside one chamber across a range of a
 continuous condition. You draw it before fitting any model.
+
+It is not a classic multi-vari chart. That chart (Minitab: *Stat > Quality
+Tools > Multi-Vari Chart*) plots the mean of each level, usually joined
+by lines, with the raw points optional. This recipe draws every
+point and a box per leaf instead. The closest JMP view is the
+**Variability Chart** with *Show Box Plots* turned on.
 
 It is a look, not a test. The boxes suggest where the variation lives, and
 the confirmation steps at the end decide whether it is real.
@@ -32,11 +36,11 @@ the confirmation steps at the end decide whether it is real.
 
 | Situation | What to do |
 |---|---|
-| 2–4 categorical factors (one may be a binned continuous one) and the question is *where* the variation lives | Multi-vari chart |
+| 2–4 categorical factors (one may be a binned continuous one) and the question is *where* the variation lives | Nested box plot |
 | Dozens of candidate factors and no idea which matter | Screen first (`rca-commonality.md`, or the Kruskal-Wallis screen in `statistical-analysis.md`), then draw the survivors |
 | Response vs. one continuous condition, with no grouping question | Scatter with a trend line (`visualization.md`) |
 | More than ~40 leaves | Merge or drop a level, or split the outermost factor into separate figures |
-| The shift could be a time effect | Plot it over time first: a multi-vari chart hides time order |
+| The shift could be a time effect | Plot it over time first: a nested box plot hides time order |
 
 Every different split you look at is another comparison. Fix the hierarchy
 and the bin edges before drawing, and count the splits you tried.
@@ -335,7 +339,7 @@ html = fig.to_html(include_plotlyjs=True, post_script=post,       # plotly.js in
                    config={"responsive": True, "displaylogo": False})
 viewport = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
             "<style>@media (max-width: 560px) {.modebar-container {display: none}}</style>")
-with open("multi_vari.html", "w", encoding="utf-8") as fh:   # without the tag a phone shrinks the page
+with open("nested_box.html", "w", encoding="utf-8") as fh:   # without the tag a phone shrinks the page
     fh.write(html.replace("<head>", "<head>" + viewport, 1))
 ```
 
@@ -437,7 +441,7 @@ for ax, resp in zip(axes[1:], responses):
     ax.spines[["top", "right"]].set_visible(False)
 hax.set_title(f"{' / '.join(responses)} by {' › '.join(factors)}", loc="left", fontsize=11, pad=4)
 fig.align_ylabels(axes[1:])
-fig.savefig("multi_vari.png", dpi=200, bbox_inches="tight")
+fig.savefig("nested_box.png", dpi=200, bbox_inches="tight")
 ```
 
 - The header is its own axes on top, sharing x with the panels, so its cells
