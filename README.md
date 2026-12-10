@@ -56,8 +56,8 @@ importance (associational) and root-cause analysis (causal). Highlights:
   0 / 1 / 2 exit-code contract and `--json` output for agents and CI.
 - **Plotly default** — interactive HTML by default, with plotly.js inside
   the file so it opens offline; matplotlib/seaborn as fallback for static
-  publication figures. Includes a multi-vari chart recipe (nested box plots
-  across a factor hierarchy under a stacked level header, JMP-matching
+  publication figures. Includes a nested box plot recipe (one box per
+  leaf of a factor hierarchy under a stacked level header, JMP-matching
   quantiles, variance components).
 - **pandas 3.0 compliant** — no `inplace=True`, CoW-safe, lowercase
   frequency aliases, dtype-aware nullable types.
