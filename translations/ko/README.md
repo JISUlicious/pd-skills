@@ -24,6 +24,8 @@ translations/ko/
     ├── performance-optimization.md
     ├── visualization.md
     ├── nested-box-plot.md
+    ├── html-svg-charts.md
+    ├── discrete-numeric.md
     ├── advanced-pandas.md
     ├── collinearity-diagnostics.md
     ├── feature-importance.md
@@ -140,3 +142,5 @@ git commit -m "Sync Korean translation: <영문 원본 commit hash>"
 | informative missingness | 정보 있는 결측 (informative missingness) |
 | tautology | 동어반복 (tautology) |
 | leaf (nested box plot) | 칸 (leaf) — 가장 안쪽 인자 수준 조합 |
+| set point | 설정값 (set point) |
+| lack of fit | 적합결여 (lack of fit) |

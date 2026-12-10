@@ -37,7 +37,8 @@ python scripts/collinearity_probe.py data.csv --target SalePrice  # 개별 검�
 python scripts/premodel_audit.py data.csv --target y --json       # 기계 판독용
 ```
 
-공용 플래그: `--target`, `--exclude 칼럼 …`, `--sample N`(시드 고정), `--json`.
+공용 플래그: `--target`, `--exclude 칼럼 …`, `--categorical 칼럼 …`,
+`--sample N`(시드 고정), `--json`.
 `--target`은 `null_audit_probe.py`와 `leakage_probe.py`에서 필수이고, 나머지
 세 개는 없어도 실행됩니다. 이때 `premodel_audit.py`는 결측 감사와 누수 검사를
 '검사 불가'로 표시하지만 통과로 집계하므로, CI에서는 항상 `--target`을
@@ -85,6 +86,11 @@ scikit-learn, xgboost, shap, statsmodels는 어떤 프로브에도 필요하지 
 **ID 칼럼을 제외하세요.** 행 인덱스나 레코드 ID는 행 순서에 단조인 무엇과도
 완벽히 공선이며, 아무 의미 없이 VIF 표를 장악합니다:
 `--exclude "Unnamed: 0" Order PID`.
+
+**숫자로 저장된 코드는 프로브에게 수치입니다.** 파일에서 읽은 챔버 1–4나
+장비 ID는 Spearman과 VIF로 평가되는데, 이 둘은 코드에 없는 순서를 잽니다.
+`--categorical chamber tool`로 지정하면 √η²와 Cramér's V로 평가됩니다.
+설정값은 수치로 둡니다(`discrete-numeric.md`).
 
 **구조적 부재는 결측이 아닙니다.** NaN이 "기록되지 않음"이 아니라 "해당
 없음"을 뜻할 때 — Ames의 `Pool QC`가 null인 이유는 수영장이 없기 때문입니다 —

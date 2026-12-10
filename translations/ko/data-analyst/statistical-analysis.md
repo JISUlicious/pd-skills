@@ -204,7 +204,8 @@ print(f"Kruskal-Wallis: H={h_stat:.3f}, p={p_value:.4f}")
 ```python
 from scipy import stats
 
-cat_cols = df.select_dtypes(include=["category", "object", "str"]).columns
+extra = []      # 그룹으로도 검정할 수치형 칼럼: 설정값, 위치
+cat_cols = [*df.select_dtypes(include=["category", "object", "str"]).columns, *extra]
 num_cols = df.select_dtypes(include="number").columns
 
 rows = []
@@ -212,6 +213,8 @@ for cat in cat_cols:
     if df[cat].nunique() < 2 or df[cat].nunique() > 50:
         continue
     for num in num_cols:
+        if num == cat:
+            continue
         groups = [g[num].dropna().values
                   for _, g in df.groupby(cat, observed=True)]
         if sum(len(g) > 0 for g in groups) < 2:
@@ -229,6 +232,11 @@ uninformative = (screen.groupby("cat")["p"].min()
                  .loc[lambda s: s > 0.05].index.tolist())
 print(f"\nCategoricals with no significant effect on any numeric: {uninformative}")
 ```
+
+`select_dtypes`는 숫자로 저장된 인자를 놓칩니다. 코드는 먼저 category로
+바꾸고, 설정값과 위치는 `extra`에 적습니다. `groupby`는 수치 칼럼을 그대로
+묶으므로 사본 칼럼이 필요 없습니다(`discrete-numeric.md`. 같은 칼럼을 직선으로
+검정하는 방법도 거기 있습니다).
 
 ## A/B 테스트 분석
 

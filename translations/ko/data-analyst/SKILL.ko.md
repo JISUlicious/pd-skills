@@ -64,6 +64,8 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 저장된 HTML 어디에서든 인터랙티브 차트가 작동하며, 이해관계자는
 인터랙티브 차트를 정적 PNG보다 훨씬 더 매력적이라고 느낍니다.
 정적 이미지가 꼭 필요한 출판용 산출물에 한해 matplotlib를 사용하세요.
+Plotly를 설치할 수 없으면 정적 PNG 대신 HTML, JS, SVG로 인터랙티브 차트를
+만드세요(`html-svg-charts.md`).
 
 **pandas 3.0 호환성 주의사항:**
 - CoW(Copy-on-Write)가 항상 켜짐 — `pd.options.mode.copy_on_write` 설정
@@ -83,6 +85,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 | CSV, Excel, JSON, Parquet, SQL, HDF5 로딩 | `data-loading.md` |
 | EDA, 프로파일링, 요약 통계, 데이터 개요 | `data-exploration.md` |
 | 결측값, 중복 제거, 타입 변환 | `data-cleaning.md` |
+| 값이 몇 개만 반복되는 수치형 칼럼(코드, 설정값, 등급): 범주, 수치, 또는 둘 다 | `discrete-numeric.md` |
 | loc/iloc, query, 불리언 인덱싱, MultiIndex | `indexing-selection.md` |
 | GroupBy, pivot, melt, apply, assign, 비닝 | `data-transformation.md` |
 | merge, concat, join, merge_asof | `merging-joining.md` |
@@ -90,6 +93,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 | 기술통계, 가설 검정, A/B 테스트 | `statistical-analysis.md` |
 | Dtype, PyArrow, 메모리, 벡터화, CoW | `performance-optimization.md` |
 | Plotly(기본), Matplotlib & Seaborn(정적), 대시보드 | `visualization.md` |
+| Plotly 없는 인터랙티브 차트: 일반 JS로 SVG를 그리는 HTML 페이지 하나 | `html-svg-charts.md` |
 | 인자 계층별 중첩 박스플롯(JMP Variability Chart에 박스플롯을 켠 그림에 가까움), 응답 쌓기 | `nested-box-plot.md` |
 | Categorical, Styler, eval, nullable 타입, pipe | `advanced-pandas.md` |
 | VIF / 다중공선성 / 혼합 타입 결합 / 클러스터 대표 선택 | `collinearity-diagnostics.md` |
@@ -108,6 +112,7 @@ statsmodels scikit-learn plotly matplotlib seaborn pyarrow openpyxl`로
 **EDA / 데이터 프로파일링**: `data-loading.md`, `data-exploration.md`, `visualization.md`
 **VIF / 다중공선성 / 상관된 피처 중 무엇을 유지할지**: `collinearity-diagnostics.md`
 **데이터 정제**: `data-cleaning.md`, `indexing-selection.md`
+**값이 몇 개만 반복되는 수치형 칼럼(코드, 설정값, 등급)**: `discrete-numeric.md`, `statistical-analysis.md`
 **피처 엔지니어링**: `data-transformation.md`, `time-series.md`
 **통계 분석**: `statistical-analysis.md`, `visualization.md`
 **중첩된 인자 수준별 응답 비교 (중첩 박스플롯)**: `nested-box-plot.md`, `visualization.md`
@@ -154,7 +159,9 @@ python scripts/collinearity_probe.py <데이터> --target <칼럼> # 개별 실�
 ```
 
 종료 코드 0 = 통과, 1 = 조치가 필요한 발견, 2 = 프로브 실행 자체가 불가.
-결과를 읽는 대신 프로그램으로 소비하려면 `--json`을 추가하세요. 각
+결과를 읽는 대신 프로그램으로 소비하려면 `--json`을 추가하세요. 숫자로
+된 코드 칼럼(챔버 1–4, 장비 ID)은 `--categorical`로 지정하세요. 그러지
+않으면 프로브가 수치로 평가합니다. 각
 프로브가 무엇을 단언하는지, 공용 플래그, 그리고 출력 해석을 바꾸는
 주의사항(ID 칼럼, 구조적 부재, n/p 비율)은 `scripts/README.md`를
 읽으세요. 아래 참조 파일들은 *방법*을 설명하고, 프로브는 그 방법의 권위
@@ -230,6 +237,7 @@ if y.skew() > 1 and (y > 0).all():
 - `validate=` 인자로 join 검증
 - 모든 join/필터 후 행 수 확인
 - 카디널리티가 낮은 문자열 칼럼은 `category` dtype 사용
+- 값이 몇 개만 반복되는 수치형 칼럼은 분석 전에 정체를 정함: 코드는 `category`로, 설정값은 수치 칼럼 하나로 두고 한 모형에서 두 가지로 읽음, 게이지 눈금은 수치로 둠 (`discrete-numeric.md`)
 - NaN 가능 칼럼에는 `int64` 대신 `Int64` (nullable) 사용
 - `apply(axis=1)`이나 루프보다 벡터화 연산 선호
 - `df.method(inplace=True)`가 아닌 `df = df.method()` 대입 사용
@@ -245,7 +253,8 @@ if y.skew() > 1 and (y > 0).all():
   (`root-cause-analysis.md` 참조)
 - **시각화는 Plotly를 기본**으로 사용 (인터랙티브 HTML, hover, zoom).
   matplotlib/seaborn은 정적 그림이 명시적으로 요구될 때만 사용 (출판,
-  HTML 미지원 슬라이드 덱).
+  HTML 미지원 슬라이드 덱). Plotly가 없으면 HTML/SVG로 인터랙티브 차트를
+  만듦(`html-svg-charts.md`).
 
 **절대 하지 말 것:**
 - 벡터화 대안이 있는데도 행 단위 루프
